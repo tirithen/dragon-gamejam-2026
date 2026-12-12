@@ -47,3 +47,17 @@ pub fn spawn_rock<'a>(
 ) -> EntityCommands<'a> {
     spawn_sprited_entity(commands, sprites, "rock", RockMarker {})
 }
+
+pub fn spawn_tree<'a>(
+    commands: &'a mut Commands,
+    sprites: &Res<LoadedSprites>,
+) -> EntityCommands<'a> {
+    spawn_sprited_entity(commands, sprites, "tree", RockMarker {})
+}
+
+pub fn spawn_human<'a>(
+    commands: &'a mut Commands,
+    sprites: &Res<LoadedSprites>,
+) -> EntityCommands<'a> {
+    spawn_sprited_entity(commands, sprites, "human", RockMarker {})
+}

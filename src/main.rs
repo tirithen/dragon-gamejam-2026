@@ -5,7 +5,7 @@ use bevy_enoki::EnokiPlugin;
 use crate::{
     background::BackgroundPlugin,
     camera::{CameraPlugin, CameraTargetMarker},
-    entity::{dragon::spawn_dragon, spawn_rock},
+    entity::{dragon::spawn_dragon, spawn_human, spawn_rock, spawn_tree},
     input::PlayerInputPlugin,
     interpolation::InterpolationPlugin,
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
@@ -54,7 +54,7 @@ fn main() {
         PlayerPlugin,
         SimulationPlugin,
         InterpolationPlugin::new(30.0),
-        SpritePlugin::new(["dragon", "rock", "paper"]),
+        SpritePlugin::new(["dragon", "tree", "rock", "human", "paper"]),
     ))
     .add_systems(Startup, setup_scene)
     .add_systems(Update, apply_player_input);
@@ -71,7 +71,28 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
         PlayerIntent::default(),
         CameraTargetMarker,
     ));
-    spawn_rock(&mut commands, &sprites).insert(SimulationPosition::from_xy(4.0, 2.0));
+
+    let mut rng = fastrand::Rng::with_seed(12345);
+    let min = -30.0;
+    let max = 30.0;
+
+    for _ in 0..2000 {
+        let x = min + rng.f32() * (max - min);
+        let y = min + rng.f32() * (max - min);
+        spawn_rock(&mut commands, &sprites).insert(SimulationPosition::from_xy(x, y));
+    }
+
+    for _ in 0..3000 {
+        let x = min + rng.f32() * (max - min);
+        let y = min + rng.f32() * (max - min);
+        spawn_tree(&mut commands, &sprites).insert(SimulationPosition::from_xy(x, y));
+    }
+
+    for _ in 0..1000 {
+        let x = min + rng.f32() * (max - min);
+        let y = min + rng.f32() * (max - min);
+        spawn_human(&mut commands, &sprites).insert(SimulationPosition::from_xy(x, y));
+    }
 }
 
 fn apply_player_input() {}
