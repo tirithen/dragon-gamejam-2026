@@ -4,16 +4,18 @@ use bevy_enoki::EnokiPlugin;
 
 use crate::{
     background::BackgroundPlugin,
+    bounce::BouncePlugin,
     camera::{CameraPlugin, CameraTargetMarker},
-    entity::{dragon::spawn_dragon, spawn_human, spawn_rock, spawn_tree},
+    entity::{HumanMarker, dragon::spawn_dragon, spawn_human, spawn_rock, spawn_tree},
     input::PlayerInputPlugin,
     interpolation::InterpolationPlugin,
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
-    simulation::{SimulationPlugin, SimulationPosition},
+    simulation::{SimulationPlugin, SimulationPosition, SimulationVelocity},
     sprite::{LoadedSprites, SpriteDefinition, SpritePlugin},
 };
 
 mod background;
+mod bounce;
 mod camera;
 #[cfg(feature = "dev")]
 mod debug;
@@ -52,6 +54,7 @@ fn main() {
         BackgroundPlugin,
         PlayerInputPlugin,
         PlayerPlugin,
+        BouncePlugin,
         SimulationPlugin,
         InterpolationPlugin::new(30.0),
         SpritePlugin::new(vec![
@@ -63,7 +66,7 @@ fn main() {
         ]),
     ))
     .add_systems(Startup, setup_scene)
-    .add_systems(Update, apply_player_input);
+    .add_systems(FixedUpdate, human_velocity);
 
     #[cfg(feature = "dev")]
     app.add_plugins(debug::DebugPlugin);
@@ -101,4 +104,8 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
     }
 }
 
-fn apply_player_input() {}
+fn human_velocity(mut query: Query<&mut SimulationVelocity, With<HumanMarker>>) {
+    for mut velocity in &mut query {
+        velocity.x = 0.7;
+    }
+}

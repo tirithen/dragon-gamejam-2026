@@ -1,27 +1,28 @@
 use bevy::prelude::*;
 
-use crate::{simulation::SimulationPosition, sprite::LoadedSprites};
+use crate::{simulation::SimulationVelocity, sprite::LoadedSprites};
 
 pub mod dragon;
 
 #[derive(Component)]
-struct RockMarker;
+pub struct RockMarker;
+
+#[derive(Component)]
+#[require(SimulationVelocity)]
+pub struct HumanMarker;
+
+#[derive(Component)]
+pub struct TreeMarker;
 
 /*
 #[derive(Component)]
-struct HumanMarker;
+struct DropMarker;
 
 #[derive(Component)]
 struct FireMarker;
 
 #[derive(Component)]
 struct SmokeMarker;
-
-#[derive(Component)]
-struct TreeMarker;
-
-#[derive(Component)]
-struct DropMarker;
 
 #[derive(Component)]
 struct BucketMarker;
@@ -38,7 +39,6 @@ fn spawn_sprited_entity<'a>(
         Sprite::from(handle.image),
         handle.anchor,
         Transform::default(),
-        SimulationPosition::default(),
         extra,
     ))
 }
@@ -47,19 +47,19 @@ pub fn spawn_rock<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
 ) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "rock", RockMarker {})
+    spawn_sprited_entity(commands, sprites, "rock", RockMarker)
 }
 
 pub fn spawn_tree<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
 ) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "tree", RockMarker {})
+    spawn_sprited_entity(commands, sprites, "tree", TreeMarker)
 }
 
 pub fn spawn_human<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
 ) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "human", RockMarker {})
+    spawn_sprited_entity(commands, sprites, "human", HumanMarker)
 }

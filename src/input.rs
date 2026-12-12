@@ -2,6 +2,8 @@ use bevy::prelude::*;
 
 use crate::player::{PlayerIntent, PlayerMarker};
 
+const STICK_DEADZONE: f32 = 0.18;
+
 pub struct PlayerInputPlugin;
 
 impl Plugin for PlayerInputPlugin {
@@ -28,10 +30,16 @@ fn gather_intent(
     let pad_axis: Vec2 = gamepads
         .iter()
         .map(|gamepad| {
-            Vec2::new(
+            let raw = Vec2::new(
                 gamepad.get(GamepadAxis::LeftStickX).unwrap_or(0.0),
                 gamepad.get(GamepadAxis::LeftStickY).unwrap_or(0.0),
-            )
+            );
+            let len = raw.length();
+            if len > STICK_DEADZONE {
+                raw.normalize() * ((len - STICK_DEADZONE) / (1.0 - STICK_DEADZONE))
+            } else {
+                Vec2::ZERO
+            }
         })
         .sum();
 

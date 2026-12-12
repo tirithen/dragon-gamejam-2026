@@ -2,6 +2,8 @@ use std::ops::{Deref, DerefMut};
 
 use bevy::prelude::*;
 
+use crate::bounce::Bounce;
+
 pub struct SimulationPlugin;
 
 impl Plugin for SimulationPlugin {
@@ -19,7 +21,7 @@ fn snapshot_previous_positions(mut query: Query<&mut SimulationPosition>) {
     }
 }
 
-fn integrate_velocity(
+pub fn integrate_velocity(
     time: Res<Time>,
     mut query: Query<(&SimulationVelocity, &mut SimulationPosition)>,
 ) {
@@ -73,4 +75,5 @@ impl DerefMut for SimulationPosition {
 }
 
 #[derive(Component, Default, Debug, Clone, Copy, Deref, DerefMut)]
+#[require(Bounce, SimulationPosition)]
 pub struct SimulationVelocity(pub Vec2);
