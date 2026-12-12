@@ -1,10 +1,11 @@
+use bevy::anti_alias::fxaa::Fxaa;
 use bevy::camera::ScalingMode;
 use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, WindowMode};
 
-const VIEWPORT_METERS: f32 = 20.0;
+pub const VIEWPORT_METERS: f32 = 20.0;
 
-pub struct CameraPlugin {}
+pub struct CameraPlugin;
 
 impl Plugin for CameraPlugin {
     fn build(&self, app: &mut App) {
@@ -17,15 +18,17 @@ impl Plugin for CameraPlugin {
 pub struct CameraMarker {}
 
 #[derive(Component)]
-pub struct CameraTargetMarker {}
+pub struct CameraTargetMarker;
 
 fn setup_camera(mut commands: Commands) {
     commands.spawn((
         Camera2d,
+        Msaa::Sample8,
+        Fxaa::default(),
         Projection::Orthographic(OrthographicProjection {
             scaling_mode: ScalingMode::AutoMax {
-                max_width: VIEWPORT_METERS,
-                max_height: VIEWPORT_METERS,
+                max_width: VIEWPORT_METERS / 2.0,
+                max_height: VIEWPORT_METERS / 2.0,
             },
             scale: 1.0,
             ..OrthographicProjection::default_2d()
@@ -78,7 +81,7 @@ fn follow_camera_targets(
 
     let goal = sum / count;
     let current = camera_transform.translation.truncate();
-    let blend = 1.0 - (-0.5 * time.delta_secs()).exp();
+    let blend = 1.0 - (-0.8 * time.delta_secs()).exp();
     let next = current.lerp(goal, blend);
 
     camera_transform.translation.x = next.x;

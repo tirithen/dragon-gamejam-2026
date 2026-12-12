@@ -2,7 +2,7 @@ use bevy::prelude::*;
 
 use crate::player::{PlayerIntent, PlayerMarker};
 
-pub struct PlayerInputPlugin {}
+pub struct PlayerInputPlugin;
 
 impl Plugin for PlayerInputPlugin {
     fn build(&self, app: &mut App) {

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 use crate::state::GameState;
 
-const SPRITE_PIXELS_PER_METER: f32 = 200.0;
+const SPRITE_PIXELS_PER_METER: f32 = 2000.0;
 
 pub struct SpritePlugin {
     names: Vec<String>,
@@ -56,6 +56,9 @@ struct PendingSprites {
     remaining: Vec<Handle<Image>>,
 }
 
+#[derive(Component, Debug, Clone, Copy)]
+pub struct TileRepeat(pub UVec2);
+
 fn queue_sprite_loads(
     asset_server: Res<AssetServer>,
     mut pending: ResMut<PendingSprites>,
@@ -63,10 +66,10 @@ fn queue_sprite_loads(
 ) {
     for raw_name in std::mem::take(&mut pending.names) {
         let key = raw_name
-            .strip_suffix(".png")
+            .strip_suffix(".webp")
             .unwrap_or(&raw_name)
             .to_string();
-        let path = format!("{key}.png");
+        let path = format!("{key}.webp");
 
         let handle: Handle<Image> = asset_server.load(path);
         pending.remaining.push(handle.clone());
@@ -90,12 +93,26 @@ fn check_sprites_loaded(
     }
 }
 
-fn apply_pixels_per_meter(images: Res<Assets<Image>>, mut sprites: Query<&mut Sprite>) {
-    for mut sprite in &mut sprites {
+pub fn apply_pixels_per_meter(
+    images: Res<Assets<Image>>,
+    mut sprites: Query<(&mut Sprite, Option<&TileRepeat>)>,
+) {
+    for (mut sprite, repeat) in &mut sprites {
         if sprite.custom_size.is_none()
             && let Some(image) = images.get(&sprite.image)
         {
-            sprite.custom_size = Some(image.size_f32() / SPRITE_PIXELS_PER_METER);
+            let base_size = image.size_f32() / SPRITE_PIXELS_PER_METER;
+
+            if let Some(repeat) = repeat {
+                sprite.custom_size = Some(base_size * repeat.0.as_vec2());
+                sprite.image_mode = SpriteImageMode::Tiled {
+                    tile_x: true,
+                    tile_y: true,
+                    stretch_value: 1.0 / SPRITE_PIXELS_PER_METER,
+                };
+            } else {
+                sprite.custom_size = Some(base_size);
+            }
         }
     }
 }

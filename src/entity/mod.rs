@@ -1,0 +1,49 @@
+use bevy::prelude::*;
+
+use crate::{simulation::SimulationPosition, sprite::LoadedSprites};
+
+pub mod dragon;
+
+#[derive(Component)]
+struct RockMarker;
+
+/*
+#[derive(Component)]
+struct HumanMarker;
+
+#[derive(Component)]
+struct FireMarker;
+
+#[derive(Component)]
+struct SmokeMarker;
+
+#[derive(Component)]
+struct TreeMarker;
+
+#[derive(Component)]
+struct DropMarker;
+
+#[derive(Component)]
+struct BucketMarker;
+*/
+
+fn spawn_sprited_entity<'a>(
+    commands: &'a mut Commands,
+    sprites: &Res<LoadedSprites>,
+    name: &str,
+    extra: impl Bundle,
+) -> EntityCommands<'a> {
+    commands.spawn((
+        Sprite::from(sprites.get(name)),
+        Transform::default(),
+        SimulationPosition::default(),
+        extra,
+    ))
+}
+
+pub fn spawn_rock<'a>(
+    commands: &'a mut Commands,
+    sprites: &Res<LoadedSprites>,
+) -> EntityCommands<'a> {
+    spawn_sprited_entity(commands, sprites, "rock", RockMarker {})
+}

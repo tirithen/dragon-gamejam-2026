@@ -1,8 +1,11 @@
 use bevy::asset::AssetMetaCheck;
 use bevy::prelude::*;
+use bevy_enoki::EnokiPlugin;
 
 use crate::{
+    background::BackgroundPlugin,
     camera::{CameraPlugin, CameraTargetMarker},
+    entity::{dragon::spawn_dragon, spawn_rock},
     input::PlayerInputPlugin,
     interpolation::InterpolationPlugin,
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
@@ -10,9 +13,12 @@ use crate::{
     sprite::{LoadedSprites, SpritePlugin},
 };
 
+mod background;
 mod camera;
 #[cfg(feature = "dev")]
 mod debug;
+mod entity;
+mod fire;
 mod input;
 mod interpolation;
 mod player;
@@ -41,14 +47,14 @@ fn main() {
             }),
     )
     .add_plugins((
-        CameraPlugin {},
-        PlayerInputPlugin {},
-        PlayerPlugin {},
-        SimulationPlugin {},
+        EnokiPlugin,
+        CameraPlugin,
+        BackgroundPlugin,
+        PlayerInputPlugin,
+        PlayerPlugin,
+        SimulationPlugin,
         InterpolationPlugin::new(30.0),
-        SpritePlugin::new([
-            "bucket", "dragon", "drop", "fire", "human", "smoke", "stone", "tree",
-        ]),
+        SpritePlugin::new(["dragon", "rock", "paper"]),
     ))
     .add_systems(Startup, setup_scene)
     .add_systems(Update, apply_player_input);
@@ -61,62 +67,11 @@ fn main() {
 
 fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
     spawn_dragon(&mut commands, &sprites).insert((
-        PlayerMarker {},
+        PlayerMarker,
         PlayerIntent::default(),
-        CameraTargetMarker {},
+        CameraTargetMarker,
     ));
-    spawn_stone(&mut commands, &sprites).insert(SimulationPosition::from_xy(4.0, 2.0));
+    spawn_rock(&mut commands, &sprites).insert(SimulationPosition::from_xy(4.0, 2.0));
 }
 
 fn apply_player_input() {}
-
-#[derive(Component)]
-struct DragonMarker {}
-
-#[derive(Component)]
-struct StoneMarker {}
-
-/*
-#[derive(Component)]
-struct HumanMarker {}
-
-#[derive(Component)]
-struct FireMarker {}
-
-#[derive(Component)]
-struct SmokeMarker {}
-
-#[derive(Component)]
-struct TreeMarker {}
-
-#[derive(Component)]
-struct DropMarker {}
-
-#[derive(Component)]
-struct BucketMarker {}
-*/
-
-fn spawn_sprited_entity<'a>(
-    commands: &'a mut Commands,
-    sprites: &Res<LoadedSprites>,
-    name: &str,
-    extra: impl Bundle,
-) -> EntityCommands<'a> {
-    commands.spawn((
-        Sprite::from(sprites.get(name)),
-        Transform::default(),
-        SimulationPosition::default(),
-        extra,
-    ))
-}
-
-fn spawn_dragon<'a>(
-    commands: &'a mut Commands,
-    sprites: &Res<LoadedSprites>,
-) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "dragon", DragonMarker {})
-}
-
-fn spawn_stone<'a>(commands: &'a mut Commands, sprites: &Res<LoadedSprites>) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "stone", StoneMarker {})
-}

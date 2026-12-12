@@ -2,7 +2,7 @@ use std::ops::{Deref, DerefMut};
 
 use bevy::prelude::*;
 
-pub struct SimulationPlugin {}
+pub struct SimulationPlugin;
 
 impl Plugin for SimulationPlugin {
     fn build(&self, app: &mut App) {
