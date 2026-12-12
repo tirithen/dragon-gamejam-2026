@@ -1,5 +1,6 @@
 use bevy::camera::ScalingMode;
 use bevy::prelude::*;
+use bevy::window::{PrimaryWindow, WindowMode};
 
 const VIEWPORT_METERS: f32 = 20.0;
 
@@ -8,7 +9,7 @@ pub struct CameraPlugin {}
 impl Plugin for CameraPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, setup_camera)
-            .add_systems(Update, follow_camera_targets);
+            .add_systems(Update, (follow_camera_targets, handle_fullscreen_keys));
     }
 }
 
@@ -35,6 +36,24 @@ fn setup_camera(mut commands: Commands) {
         },
         CameraMarker {},
     ));
+}
+
+fn handle_fullscreen_keys(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
+) {
+    let Ok(mut window) = windows.single_mut() else {
+        return;
+    };
+
+    if keys.just_pressed(KeyCode::F11) {
+        window.mode = match window.mode {
+            WindowMode::Windowed => WindowMode::BorderlessFullscreen(MonitorSelection::Primary),
+            _ => WindowMode::Windowed,
+        };
+    } else if keys.just_pressed(KeyCode::Escape) && window.mode != WindowMode::Windowed {
+        window.mode = WindowMode::Windowed;
+    }
 }
 
 fn follow_camera_targets(

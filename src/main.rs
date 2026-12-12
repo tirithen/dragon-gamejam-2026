@@ -16,13 +16,23 @@ mod state;
 
 fn main() {
     App::new()
-        .add_plugins(DefaultPlugins.set(AssetPlugin {
-            // Wasm builds will check for meta files (that don't exist) if this isn't set.
-            // This causes errors and even panics in web builds on itch.
-            // See https://github.com/bevyengine/bevy_github_ci_template/issues/48.
-            meta_check: AssetMetaCheck::Never,
-            ..default()
-        }))
+        .add_plugins(
+            DefaultPlugins
+                .set(AssetPlugin {
+                    // Wasm builds will check for meta files (that don't exist) if this isn't set.
+                    // This causes errors and even panics in web builds on itch.
+                    // See https://github.com/bevyengine/bevy_github_ci_template/issues/48.
+                    meta_check: AssetMetaCheck::Never,
+                    ..default()
+                })
+                .set(WindowPlugin {
+                    primary_window: Some(Window {
+                        fit_canvas_to_parent: true,
+                        ..default()
+                    }),
+                    ..default()
+                }),
+        )
         .add_plugins((
             CameraPlugin {},
             SimulationPlugin {},
@@ -47,6 +57,10 @@ fn apply_player_input() {}
 struct DragonMarker {}
 
 #[derive(Component)]
+struct StoneMarker {}
+
+/*
+#[derive(Component)]
 struct HumanMarker {}
 
 #[derive(Component)]
@@ -56,9 +70,6 @@ struct FireMarker {}
 struct SmokeMarker {}
 
 #[derive(Component)]
-struct StoneMarker {}
-
-#[derive(Component)]
 struct TreeMarker {}
 
 #[derive(Component)]
@@ -66,6 +77,7 @@ struct DropMarker {}
 
 #[derive(Component)]
 struct BucketMarker {}
+*/
 
 fn spawn_sprited_entity<'a>(
     commands: &'a mut Commands,

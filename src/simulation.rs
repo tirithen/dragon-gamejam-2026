@@ -34,10 +34,10 @@ impl SimulationPosition {
         Self::new(Vec2::new(x, y))
     }
 
-    pub fn teleport(&mut self, position: Vec2) {
-        self.previous = position;
-        self.current = position;
-    }
+    // pub fn teleport(&mut self, position: Vec2) {
+    //     self.previous = position;
+    //     self.current = position;
+    // }
 
     pub fn previous(&self) -> Vec2 {
         self.previous

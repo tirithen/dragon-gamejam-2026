@@ -1,5 +1,5 @@
 [package]
-name = "dragon"
+name = "dragonfire"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0 OR CC0-1.0"
@@ -15,8 +15,13 @@ opt-level = 1
 [profile.dev.package."*"]
 opt-level = 3
 
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+
 [dependencies]
-bevy = "0.18"
+bevy = { version = "0.20", default-features = false, features = ["2d"] }
 
 # These lints may be important signals about code quality, but normal Bevy code
 # commonly triggers them and the CI workflow treats them as errors, so we've
