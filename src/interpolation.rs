@@ -21,8 +21,10 @@ impl Plugin for InterpolationPlugin {
         app.insert_resource(Time::<Fixed>::from_hz(self.simulation_hz))
             .insert_resource(Time::<Virtual>::from_max_delta(Duration::from_millis(100)))
             .add_systems(
-                Update,
-                (init_spawned_transforms, interpolate_transforms).chain(),
+                RunFixedMainLoop,
+                (init_spawned_transforms, interpolate_transforms)
+                    .chain()
+                    .in_set(RunFixedMainLoopSystems::AfterFixedMainLoop),
             );
     }
 }

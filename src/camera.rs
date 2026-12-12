@@ -78,7 +78,7 @@ fn follow_camera_targets(
 
     let goal = sum / count;
     let current = camera_transform.translation.truncate();
-    let blend = 1.0 - (-12.0 * time.delta_secs()).exp();
+    let blend = 1.0 - (-0.5 * time.delta_secs()).exp();
     let next = current.lerp(goal, blend);
 
     camera_transform.translation.x = next.x;

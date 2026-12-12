@@ -6,13 +6,27 @@ pub struct SimulationPlugin {}
 
 impl Plugin for SimulationPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(FixedFirst, snapshot_previous_positions);
+        app.add_systems(
+            FixedFirst,
+            (snapshot_previous_positions, integrate_velocity).chain(),
+        );
     }
 }
 
 fn snapshot_previous_positions(mut query: Query<&mut SimulationPosition>) {
     for mut position in &mut query {
         position.previous = position.current;
+    }
+}
+
+fn integrate_velocity(
+    time: Res<Time>,
+    mut query: Query<(&SimulationVelocity, &mut SimulationPosition)>,
+) {
+    let delta_time = time.delta_secs();
+    for (velocity, mut position) in &mut query {
+        let p: &mut Vec2 = &mut position;
+        *p += velocity.0 * delta_time;
     }
 }
 
@@ -57,3 +71,6 @@ impl DerefMut for SimulationPosition {
         &mut self.current
     }
 }
+
+#[derive(Component, Default, Debug, Clone, Copy, Deref, DerefMut)]
+pub struct SimulationVelocity(pub Vec2);
