@@ -17,6 +17,16 @@ pub struct Bounce {
     base_anchor_y: Option<f32>,
 }
 
+impl Bounce {
+    pub fn current_height(&self) -> f32 {
+        if self.phase <= 0.0 || self.phase >= 1.0 {
+            0.0
+        } else {
+            4.0 * self.arc_height * self.phase * (1.0 - self.phase)
+        }
+    }
+}
+
 pub struct BouncePlugin;
 
 impl Plugin for BouncePlugin {

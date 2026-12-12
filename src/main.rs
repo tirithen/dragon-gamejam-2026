@@ -6,7 +6,12 @@ use crate::{
     background::BackgroundPlugin,
     bounce::BouncePlugin,
     camera::{CameraPlugin, CameraTargetMarker},
-    entity::{HumanMarker, dragon::spawn_dragon, spawn_human, spawn_rock, spawn_tree},
+    entity::{
+        HumanMarker,
+        dragon::{DragonPlugin, spawn_dragon},
+        spawn_human, spawn_rock, spawn_tree,
+    },
+    fire::FirePlugin,
     input::PlayerInputPlugin,
     interpolation::InterpolationPlugin,
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
@@ -15,6 +20,7 @@ use crate::{
 };
 
 mod background;
+mod behavior;
 mod bounce;
 mod camera;
 #[cfg(feature = "dev")]
@@ -56,12 +62,16 @@ fn main() {
         PlayerPlugin,
         BouncePlugin,
         SimulationPlugin,
+        FirePlugin,
+        DragonPlugin,
         InterpolationPlugin::new(30.0),
         SpritePlugin::new(vec![
             SpriteDefinition::bottom_center("dragon"),
             SpriteDefinition::bottom_center("tree"),
             SpriteDefinition::bottom_center("rock"),
             SpriteDefinition::bottom_center("human"),
+            SpriteDefinition::bottom_center("flame"),
+            SpriteDefinition::bottom_center("smoke"),
             SpriteDefinition::bottom_center("paper"),
         ]),
     ))
