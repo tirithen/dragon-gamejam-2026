@@ -64,7 +64,7 @@ fn main() {
         SimulationPlugin,
         FirePlugin,
         DragonPlugin,
-        InterpolationPlugin::new(30.0),
+        InterpolationPlugin::new(60.0),
         SpritePlugin::new(vec![
             SpriteDefinition::bottom_center("dragon"),
             SpriteDefinition::bottom_center("tree"),

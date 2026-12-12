@@ -29,40 +29,59 @@ impl Plugin for InterpolationPlugin {
     }
 }
 
+#[derive(Component)]
+pub struct SkipYOrder;
+
 fn init_spawned_transforms(
     mut query: Query<
-        (&SimulationPosition, &mut Transform, Option<&mut Sprite>),
+        (
+            &SimulationPosition,
+            &mut Transform,
+            Option<&mut Sprite>,
+            Option<&SkipYOrder>,
+        ),
         Added<SimulationPosition>,
     >,
 ) {
-    for (position, mut transform, sprite) in &mut query {
+    for (position, mut transform, sprite, skip_y_order) in &mut query {
         transform.translation.x = position.x;
         transform.translation.y = position.y;
-        transform.translation.z = -position.y * Z_PER_METER;
-        if let Some(mut sprite) = sprite {
-            sprite.set_changed();
+
+        if skip_y_order.is_none() {
+            transform.translation.z = -position.y * Z_PER_METER;
+            if let Some(mut sprite) = sprite {
+                sprite.set_changed();
+            }
         }
     }
 }
 
 fn interpolate_transforms(
     fixed_time: Res<Time<Fixed>>,
-    mut query: Query<(&SimulationPosition, &mut Transform, Option<&mut Sprite>)>,
+    mut query: Query<(
+        &SimulationPosition,
+        &mut Transform,
+        Option<&mut Sprite>,
+        Option<&SkipYOrder>,
+    )>,
 ) {
     let alpha = fixed_time.overstep_fraction();
-    for (position, mut transform, sprite) in &mut query {
+    for (position, mut transform, sprite, skip_y_order) in &mut query {
         let p = position.previous().lerp(**position, alpha);
         if transform.translation.x != p.x || transform.translation.y != p.y {
-            let old_z = transform.translation.z;
-            let new_z = -p.y * Z_PER_METER;
             transform.translation.x = p.x;
             transform.translation.y = p.y;
-            transform.translation.z = new_z;
 
-            if new_z != old_z
-                && let Some(mut sprite) = sprite
-            {
-                sprite.set_changed();
+            if skip_y_order.is_none() {
+                let old_z = transform.translation.z;
+                let new_z = -p.y * Z_PER_METER;
+                transform.translation.z = new_z;
+
+                if new_z != old_z
+                    && let Some(mut sprite) = sprite
+                {
+                    sprite.set_changed();
+                }
             }
         }
     }

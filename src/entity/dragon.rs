@@ -16,9 +16,6 @@ impl Plugin for DragonPlugin {
 #[derive(Component)]
 struct DragonMarker;
 
-#[derive(Component)]
-struct DragonMouthMarker;
-
 pub fn spawn_dragon<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
@@ -31,7 +28,7 @@ pub fn spawn_dragon<'a>(
             DragonMarker,
             FlameEmitter {
                 velocity: Vec2::new(2.0, 0.0),
-                lifetime_min: 1.0,
+                lifetime_min: 0.6,
                 lifetime_max: 2.0,
                 drag: 0.6,
                 rate_per_sec: 25.0,
@@ -57,7 +54,7 @@ fn sync_flame_emitter(
 
         if let Some(size) = sprite.custom_size {
             let hop_y = bounce.map_or(0.0, |b| b.current_height());
-            emitter.offset = Vec2::new(size.x * 0.35 * dir_x, size.y * 0.77 + hop_y);
+            emitter.offset = Vec2::new(size.x * 0.40 * dir_x, size.y * 0.79 + hop_y);
         }
     }
 }

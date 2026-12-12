@@ -1,8 +1,9 @@
 use bevy::prelude::*;
 
-use crate::{simulation::SimulationVelocity, sprite::LoadedSprites};
+use crate::{entity::tree::TreeMarker, simulation::SimulationVelocity, sprite::LoadedSprites};
 
 pub mod dragon;
+pub mod tree;
 
 #[derive(Component)]
 pub struct RockMarker;
@@ -10,9 +11,6 @@ pub struct RockMarker;
 #[derive(Component)]
 #[require(SimulationVelocity)]
 pub struct HumanMarker;
-
-#[derive(Component)]
-pub struct TreeMarker;
 
 /*
 #[derive(Component)]
