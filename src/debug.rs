@@ -10,7 +10,10 @@ impl Plugin for DebugPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(FrameTimeDiagnosticsPlugin::default())
             .add_systems(Startup, spawn_debug_hud)
-            .add_systems(Update, (update_debug_hud, draw_player_gizmos).chain());
+            .add_systems(
+                Update,
+                (update_debug_hud, draw_position_gizmos, draw_player_gizmos).chain(),
+            );
     }
 }
 
@@ -77,23 +80,38 @@ fn update_debug_hud(
 
 fn draw_player_gizmos(
     mut gizmos: Gizmos,
-    player: Query<(&Transform, &SimulationVelocity, &PlayerIntent), With<PlayerMarker>>,
+    entities: Query<(&Transform, &PlayerIntent), With<PlayerMarker>>,
 ) {
-    let Ok((transform, vel, intent)) = player.single() else {
-        return;
-    };
+    for (transform, intent) in entities {
+        let origin = transform.translation.truncate();
 
-    let origin = transform.translation.truncate();
-
-    if intent.move_axis.length_squared() > 0.001 {
-        gizmos.arrow_2d(
-            origin,
-            origin + intent.move_axis * 1.5,
-            Color::srgb(0.2, 0.9, 0.3),
-        );
+        if intent.move_axis.length_squared() > 0.001 {
+            gizmos.arrow_2d(
+                origin,
+                origin + intent.move_axis * 1.5,
+                Color::srgb(0.2, 0.9, 0.3),
+            );
+        }
     }
+}
 
-    if vel.length_squared() > 0.001 {
-        gizmos.arrow_2d(origin, origin + vel.0 * 0.35, Color::srgb(0.2, 0.85, 1.0));
+fn draw_position_gizmos(
+    mut gizmos: Gizmos,
+    entities: Query<(&Transform, Option<&SimulationVelocity>)>,
+) {
+    for (transform, velocity) in entities {
+        let origin = transform.translation.truncate();
+
+        gizmos.circle_2d(origin, 0.02, Color::srgb(0.7, 0.1, 0.1));
+
+        if let Some(velocity) = velocity
+            && velocity.length_squared() > 0.001
+        {
+            gizmos.arrow_2d(
+                origin,
+                origin + velocity.0 * 0.35,
+                Color::srgb(0.2, 0.85, 1.0),
+            );
+        }
     }
 }

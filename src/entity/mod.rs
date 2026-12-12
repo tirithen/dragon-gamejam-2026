@@ -33,8 +33,10 @@ fn spawn_sprited_entity<'a>(
     name: &str,
     extra: impl Bundle,
 ) -> EntityCommands<'a> {
+    let handle = sprites.get(name);
     commands.spawn((
-        Sprite::from(sprites.get(name)),
+        Sprite::from(handle.image),
+        handle.anchor,
         Transform::default(),
         SimulationPosition::default(),
         extra,

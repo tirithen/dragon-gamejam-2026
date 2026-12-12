@@ -1,4 +1,4 @@
-use bevy::prelude::*;
+use bevy::{prelude::*, sprite::Anchor};
 use std::collections::HashMap;
 
 use crate::state::GameState;
@@ -6,19 +6,12 @@ use crate::state::GameState;
 const SPRITE_PIXELS_PER_METER: f32 = 2000.0;
 
 pub struct SpritePlugin {
-    names: Vec<String>,
+    definitions: Vec<SpriteDefinition>,
 }
 
 impl SpritePlugin {
-    /// Accepts `["a", "b"]`, `&["a", "b"]`, `vec!["a", "b"]`, or `Vec<String>`.
-    pub fn new<I, S>(names: I) -> Self
-    where
-        I: IntoIterator<Item = S>,
-        S: Into<String>,
-    {
-        Self {
-            names: names.into_iter().map(Into::into).collect(),
-        }
+    pub fn new(definitions: Vec<SpriteDefinition>) -> Self {
+        Self { definitions }
     }
 }
 
@@ -27,8 +20,8 @@ impl Plugin for SpritePlugin {
         app.init_state::<GameState>()
             .init_resource::<LoadedSprites>()
             .insert_resource(PendingSprites {
-                names: self.names.clone(),
-                remaining: Vec::with_capacity(self.names.len()),
+                definitions: self.definitions.clone(),
+                remaining: Vec::with_capacity(self.definitions.len()),
             })
             .add_systems(OnEnter(GameState::Loading), queue_sprite_loads)
             .add_systems(
@@ -39,21 +32,42 @@ impl Plugin for SpritePlugin {
     }
 }
 
+#[derive(Clone)]
+pub struct SpriteDefinition {
+    pub name: String,
+    pub anchor: Anchor,
+}
+
+impl SpriteDefinition {
+    pub fn bottom_center(name: &str) -> Self {
+        Self {
+            name: name.into(),
+            anchor: Anchor::BOTTOM_CENTER,
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct SpriteHandle {
+    pub image: Handle<Image>,
+    pub anchor: Anchor,
+}
+
 #[derive(Resource, Default)]
 pub struct LoadedSprites {
-    handles: HashMap<String, Handle<Image>>,
+    handles: HashMap<String, SpriteHandle>,
 }
 
 impl LoadedSprites {
-    pub fn get(&self, name: &str) -> Handle<Image> {
+    pub fn get(&self, name: &str) -> SpriteHandle {
         self.handles[name].clone()
     }
 }
 
 #[derive(Resource)]
 struct PendingSprites {
-    names: Vec<String>,
-    remaining: Vec<Handle<Image>>,
+    definitions: Vec<SpriteDefinition>,
+    remaining: Vec<SpriteHandle>,
 }
 
 #[derive(Component, Debug, Clone, Copy)]
@@ -64,14 +78,19 @@ fn queue_sprite_loads(
     mut pending: ResMut<PendingSprites>,
     mut loaded: ResMut<LoadedSprites>,
 ) {
-    for raw_name in std::mem::take(&mut pending.names) {
-        let key = raw_name
+    for raw_definition in std::mem::take(&mut pending.definitions) {
+        let key = raw_definition
+            .name
             .strip_suffix(".webp")
-            .unwrap_or(&raw_name)
+            .unwrap_or(&raw_definition.name)
             .to_string();
         let path = format!("{key}.webp");
 
-        let handle: Handle<Image> = asset_server.load(path);
+        let image: Handle<Image> = asset_server.load(path);
+        let handle = SpriteHandle {
+            image,
+            anchor: raw_definition.anchor,
+        };
         pending.remaining.push(handle.clone());
         loaded.handles.insert(key, handle);
     }
@@ -85,7 +104,7 @@ fn check_sprites_loaded(
 ) {
     pending
         .remaining
-        .retain(|handle| !asset_server.is_loaded_with_dependencies(handle));
+        .retain(|handle| !asset_server.is_loaded_with_dependencies(handle.image.id()));
 
     if pending.remaining.is_empty() {
         commands.remove_resource::<PendingSprites>();

@@ -26,7 +26,7 @@ fn spawn_tiled_paper(mut commands: Commands, sprites: Res<LoadedSprites>) {
         BackgroundGround,
         TileRepeat(UVec2::splat((VIEWPORT_METERS * 1.3) as u32)),
         Sprite {
-            image: sprites.get("paper"),
+            image: sprites.get("paper").image,
             ..default()
         },
         Transform::from_xyz(0.0, 0.0, -10.0),

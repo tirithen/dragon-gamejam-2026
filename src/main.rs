@@ -10,7 +10,7 @@ use crate::{
     interpolation::InterpolationPlugin,
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
     simulation::{SimulationPlugin, SimulationPosition},
-    sprite::{LoadedSprites, SpritePlugin},
+    sprite::{LoadedSprites, SpriteDefinition, SpritePlugin},
 };
 
 mod background;
@@ -54,7 +54,13 @@ fn main() {
         PlayerPlugin,
         SimulationPlugin,
         InterpolationPlugin::new(30.0),
-        SpritePlugin::new(["dragon", "tree", "rock", "human", "paper"]),
+        SpritePlugin::new(vec![
+            SpriteDefinition::bottom_center("dragon"),
+            SpriteDefinition::bottom_center("tree"),
+            SpriteDefinition::bottom_center("rock"),
+            SpriteDefinition::bottom_center("human"),
+            SpriteDefinition::bottom_center("paper"),
+        ]),
     ))
     .add_systems(Startup, setup_scene)
     .add_systems(Update, apply_player_input);
