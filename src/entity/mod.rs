@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::{entity::tree::TreeMarker, simulation::SimulationVelocity, sprite::LoadedSprites};
+use crate::{simulation::SimulationVelocity, sprite::LoadedSprites};
 
 pub mod dragon;
 pub mod tree;
@@ -46,13 +46,6 @@ pub fn spawn_rock<'a>(
     sprites: &Res<LoadedSprites>,
 ) -> EntityCommands<'a> {
     spawn_sprited_entity(commands, sprites, "rock", RockMarker)
-}
-
-pub fn spawn_tree<'a>(
-    commands: &'a mut Commands,
-    sprites: &Res<LoadedSprites>,
-) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "tree", TreeMarker)
 }
 
 pub fn spawn_human<'a>(

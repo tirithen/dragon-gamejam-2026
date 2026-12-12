@@ -6,10 +6,12 @@ use crate::{
     background::BackgroundPlugin,
     bounce::BouncePlugin,
     camera::{CameraPlugin, CameraTargetMarker},
+    collision::CollisionPlugin,
     entity::{
         HumanMarker,
         dragon::{DragonPlugin, spawn_dragon},
-        spawn_human, spawn_rock, spawn_tree,
+        spawn_human, spawn_rock,
+        tree::spawn_tree,
     },
     fire::FirePlugin,
     input::PlayerInputPlugin,
@@ -23,6 +25,7 @@ mod background;
 mod behavior;
 mod bounce;
 mod camera;
+mod collision;
 #[cfg(feature = "dev")]
 mod debug;
 mod entity;
@@ -62,6 +65,7 @@ fn main() {
         PlayerPlugin,
         BouncePlugin,
         SimulationPlugin,
+        CollisionPlugin,
         FirePlugin,
         DragonPlugin,
         InterpolationPlugin::new(60.0),

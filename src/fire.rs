@@ -2,6 +2,7 @@ use core::f32;
 
 use bevy::prelude::*;
 
+use crate::collision::{CircleCollider, CollisionLayer};
 use crate::sprite::LoadedSprites;
 use crate::state::GameState;
 

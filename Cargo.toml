@@ -9,6 +9,7 @@ bevy = { version = "0.20", default-features = false, features = ["2d", "ui", "we
 bevy-inspector-egui = { version = "0.38", default-features = false, features = ["2d"], optional = true }
 bevy_enoki = "0.8"
 fastrand = "2.5.0"
+rstar = "0.14.0"
 
 [features]
 default = []
