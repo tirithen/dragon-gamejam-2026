@@ -1,32 +1,30 @@
 use bevy::{prelude::*, sprite::Anchor};
 
-use crate::simulation::SimulationVelocity;
+use crate::simulation::Velocity;
 
 pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(FixedUpdate, update_velocity);
-        app.add_systems(FixedUpdate, flip_player_sprite);
+        app.add_systems(FixedUpdate, (update_velocity, flip_player_sprite));
     }
 }
 
-fn update_velocity(mut query: Query<(&mut SimulationVelocity, &PlayerIntent)>) {
+fn update_velocity(mut query: Query<(&mut Velocity, &PlayerIntent)>) {
     for (mut velocity, intent) in &mut query {
-        velocity.x = intent.move_axis.x * 1.0;
-        velocity.y = intent.move_axis.y * 1.0;
+        velocity.ground = intent.move_axis * 1.0;
     }
 }
 
 fn flip_player_sprite(
-    query: Query<
-        (&SimulationVelocity, &mut Sprite, &mut Anchor),
+    mut query: Query<
+        (&Velocity, &mut Sprite, &mut Anchor),
         (With<PlayerMarker>, Changed<PlayerIntent>),
     >,
 ) {
-    for (velocity, mut sprite, mut anchor) in query {
-        if velocity.x.abs() > 0.01 {
-            let should_flip = velocity.x < 0.0;
+    for (velocity, mut sprite, mut anchor) in &mut query {
+        if velocity.ground.x.abs() > 0.01 {
+            let should_flip = velocity.ground.x < 0.0;
             if sprite.flip_x != should_flip {
                 sprite.flip_x = should_flip;
                 anchor.0.x = -anchor.0.x;
@@ -59,5 +57,5 @@ impl Default for PlayerIntent {
 }
 
 #[derive(Component, Default)]
-#[require(PlayerIntent, SimulationVelocity)]
+#[require(PlayerIntent, Velocity)]
 pub struct PlayerMarker;

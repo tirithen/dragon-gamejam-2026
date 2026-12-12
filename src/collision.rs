@@ -3,7 +3,7 @@ use std::ops::{BitOr, ControlFlow};
 use bevy::prelude::*;
 use rstar::{AABB, RTree, RTreeObject};
 
-use crate::simulation::SimulationPosition;
+use crate::simulation::{Altitude, Position, SimulationSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
@@ -87,25 +87,36 @@ impl Plugin for CollisionPlugin {
                     rebuild_dynamic_index,
                     resolve_solid_collisions,
                 )
-                    .chain(),
+                    .chain()
+                    .in_set(SimulationSet::Collision),
             );
     }
 }
 
 #[derive(Component, Clone, Copy, Debug)]
-#[require(SimulationPosition)]
+#[require(Position)]
 pub struct CircleCollider {
     pub offset: Vec2,
     pub radius: f32,
+    pub altitude_offset: f32,
+    pub height: f32,
     pub layer: CollisionLayer,
 }
 
 impl CircleCollider {
-    pub fn static_body(offset: Vec2, radius: f32, layer: CollisionLayer) -> (Self, StaticCollider) {
+    pub fn static_body(
+        offset: Vec2,
+        radius: f32,
+        altitude_offset: f32,
+        height: f32,
+        layer: CollisionLayer,
+    ) -> (Self, StaticCollider) {
         (
             Self {
                 offset,
                 radius,
+                altitude_offset,
+                height,
                 layer,
             },
             StaticCollider,
@@ -115,6 +126,8 @@ impl CircleCollider {
     pub fn dynamic_body(
         offset: Vec2,
         radius: f32,
+        altitude_offset: f32,
+        height: f32,
         layer: CollisionLayer,
         solid_mask: impl Into<LayerMask>,
     ) -> (Self, DynamicCollider) {
@@ -122,12 +135,20 @@ impl CircleCollider {
             Self {
                 offset,
                 radius,
+                altitude_offset,
+                height,
                 layer,
             },
             DynamicCollider {
                 solid_mask: solid_mask.into(),
             },
         )
+    }
+
+    #[inline]
+    pub fn altitude_range(&self, base_altitude: f32) -> (f32, f32) {
+        let min = base_altitude + self.altitude_offset;
+        (min, min + self.height.max(0.0))
     }
 }
 
@@ -144,6 +165,8 @@ pub struct SpatialEntry {
     pub entity: Entity,
     pub position: Vec2,
     pub radius: f32,
+    pub altitude_min: f32,
+    pub altitude_max: f32,
     pub layer: CollisionLayer,
 }
 
@@ -176,6 +199,8 @@ impl SpatialIndex {
         &self,
         position: Vec2,
         radius: f32,
+        altitude_min: f32,
+        altitude_max: f32,
         mask: impl Into<LayerMask>,
         mut f: impl FnMut(SpatialEntry),
     ) {
@@ -187,7 +212,10 @@ impl SpatialIndex {
         let _ = self
             .tree
             .locate_in_envelope_intersecting_int(envelope, |&entry| {
-                if mask.contains(entry.layer) {
+                if mask.contains(entry.layer)
+                    && entry.altitude_max >= altitude_min
+                    && entry.altitude_min <= altitude_max
+                {
                     let min_dist = radius + entry.radius;
                     if position.distance_squared(entry.position) < min_dist * min_dist {
                         f(entry);
@@ -201,6 +229,8 @@ impl SpatialIndex {
         &self,
         position: Vec2,
         radius: f32,
+        altitude_min: f32,
+        altitude_max: f32,
         mask: impl Into<LayerMask>,
     ) -> Option<SpatialEntry> {
         let mask = mask.into();
@@ -211,7 +241,10 @@ impl SpatialIndex {
         match self
             .tree
             .locate_in_envelope_intersecting_int(envelope, |&entry| {
-                if mask.contains(entry.layer) {
+                if mask.contains(entry.layer)
+                    && entry.altitude_max >= altitude_min
+                    && entry.altitude_min <= altitude_max
+                {
                     let min_dist = radius + entry.radius;
                     if position.distance_squared(entry.position) < min_dist * min_dist {
                         return ControlFlow::Break(entry);
@@ -235,13 +268,14 @@ fn sync_static_index(
             Without<DynamicCollider>,
             Or<(
                 Added<StaticCollider>,
-                Changed<SimulationPosition>,
+                Changed<Position>,
+                Changed<Altitude>,
                 Changed<CircleCollider>,
             )>,
         ),
     >,
     all_static: Query<
-        (Entity, &SimulationPosition, &CircleCollider),
+        (Entity, &Position, &Altitude, &CircleCollider),
         (With<StaticCollider>, Without<DynamicCollider>),
     >,
 ) {
@@ -252,11 +286,17 @@ fn sync_static_index(
 
     let entries = all_static
         .iter()
-        .map(|(entity, position, collider)| SpatialEntry {
-            entity,
-            position: **position + collider.offset,
-            radius: collider.radius,
-            layer: collider.layer,
+        .filter(|(_, _, _, collider)| collider.radius > 0.0)
+        .map(|(entity, position, altitude, collider)| {
+            let (altitude_min, altitude_max) = collider.altitude_range(**altitude);
+            SpatialEntry {
+                entity,
+                position: **position + collider.offset,
+                radius: collider.radius,
+                altitude_min,
+                altitude_max,
+                layer: collider.layer,
+            }
         })
         .collect();
 
@@ -265,15 +305,21 @@ fn sync_static_index(
 
 fn rebuild_dynamic_index(
     mut dynamic_index: ResMut<DynamicIndex>,
-    movers: Query<(Entity, &SimulationPosition, &CircleCollider), With<DynamicCollider>>,
+    movers: Query<(Entity, &Position, &Altitude, &CircleCollider), With<DynamicCollider>>,
 ) {
     let entries = movers
         .iter()
-        .map(|(entity, position, collider)| SpatialEntry {
-            entity,
-            position: **position + collider.offset,
-            radius: collider.radius,
-            layer: collider.layer,
+        .filter(|(_, _, _, collider)| collider.radius > 0.0)
+        .map(|(entity, position, altitude, collider)| {
+            let (altitude_min, altitude_max) = collider.altitude_range(**altitude);
+            SpatialEntry {
+                entity,
+                position: **position + collider.offset,
+                radius: collider.radius,
+                altitude_min,
+                altitude_max,
+                layer: collider.layer,
+            }
         })
         .collect();
 
@@ -307,48 +353,64 @@ fn resolve_solid_collisions(
     dynamic_index: Res<DynamicIndex>,
     mut movers: Query<(
         Entity,
-        &mut SimulationPosition,
+        &mut Position,
+        &Altitude,
         &CircleCollider,
         &DynamicCollider,
     )>,
 ) {
-    for (entity, mut simulation_position, collider, dynamic) in &mut movers {
-        if dynamic.solid_mask.is_empty() {
+    for (entity, mut entity_position, altitude, collider, dynamic) in &mut movers {
+        if dynamic.solid_mask.is_empty() || collider.radius <= 0.0 {
             continue;
         }
 
-        let mut position = **simulation_position + collider.offset;
+        let (altitude_min, altitude_max) = collider.altitude_range(**altitude);
+        let mut position = **entity_position + collider.offset;
         let mut dynamic_push = Vec2::ZERO;
 
-        dynamic_index.for_each_overlap(position, collider.radius, dynamic.solid_mask, |hit| {
-            if hit.entity == entity {
-                return;
-            }
-            dynamic_push += separation_push(
-                position,
-                hit.position,
-                collider.radius + hit.radius,
-                entity,
-                hit.entity,
-                0.5,
-            );
-        });
+        dynamic_index.for_each_overlap(
+            position,
+            collider.radius,
+            altitude_min,
+            altitude_max,
+            dynamic.solid_mask,
+            |hit| {
+                if hit.entity == entity {
+                    return;
+                }
+                dynamic_push += separation_push(
+                    position,
+                    hit.position,
+                    collider.radius + hit.radius,
+                    entity,
+                    hit.entity,
+                    0.5,
+                );
+            },
+        );
 
         position += dynamic_push;
 
         let mut static_push = Vec2::ZERO;
-        static_index.for_each_overlap(position, collider.radius, dynamic.solid_mask, |hit| {
-            static_push += separation_push(
-                position,
-                hit.position,
-                collider.radius + hit.radius,
-                entity,
-                hit.entity,
-                1.0,
-            );
-        });
+        static_index.for_each_overlap(
+            position,
+            collider.radius,
+            altitude_min,
+            altitude_max,
+            dynamic.solid_mask,
+            |hit| {
+                static_push += separation_push(
+                    position,
+                    hit.position,
+                    collider.radius + hit.radius,
+                    entity,
+                    hit.entity,
+                    1.0,
+                );
+            },
+        );
 
         position += static_push;
-        **simulation_position = position - collider.offset;
+        **entity_position = position - collider.offset;
     }
 }

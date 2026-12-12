@@ -3,6 +3,8 @@ use bevy::camera::ScalingMode;
 use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, WindowMode};
 
+use crate::simulation::Position;
+
 pub const VIEWPORT_METERS: f32 = 20.0;
 
 pub struct CameraPlugin;
@@ -61,7 +63,7 @@ fn handle_fullscreen_keys(
 
 fn follow_camera_targets(
     time: Res<Time>,
-    targets: Query<&Transform, (With<CameraTargetMarker>, Without<CameraMarker>)>,
+    targets: Query<&Position, With<CameraTargetMarker>>,
     mut camera: Query<&mut Transform, With<CameraMarker>>,
 ) {
     let Ok(mut camera_transform) = camera.single_mut() else {
@@ -71,7 +73,7 @@ fn follow_camera_targets(
     let mut sum = Vec2::ZERO;
     let mut count = 0.0;
     for target in &targets {
-        sum += target.translation.truncate();
+        sum += **target;
         count += 1.0;
     }
 

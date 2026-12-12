@@ -2,9 +2,19 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 
-use crate::simulation::SimulationPosition;
+use crate::simulation::{Altitude, Position};
 
-const Z_PER_METER: f32 = 0.001;
+pub const Z_PER_METER: f32 = 0.001;
+pub const Z_PER_ALTITUDE: f32 = 0.000005;
+
+#[inline]
+pub fn project_2_5d(position: Vec2, altitude: f32) -> Vec3 {
+    Vec3::new(
+        position.x,
+        position.y + altitude,
+        -position.y * Z_PER_METER + altitude * Z_PER_ALTITUDE,
+    )
+}
 
 pub struct InterpolationPlugin {
     simulation_hz: f64,
@@ -29,59 +39,37 @@ impl Plugin for InterpolationPlugin {
     }
 }
 
-#[derive(Component)]
-pub struct SkipYOrder;
-
 fn init_spawned_transforms(
-    mut query: Query<
-        (
-            &SimulationPosition,
-            &mut Transform,
-            Option<&mut Sprite>,
-            Option<&SkipYOrder>,
-        ),
-        Added<SimulationPosition>,
-    >,
+    mut query: Query<(&Position, &Altitude, &mut Transform, Option<&mut Sprite>), Added<Position>>,
 ) {
-    for (position, mut transform, sprite, skip_y_order) in &mut query {
-        transform.translation.x = position.x;
-        transform.translation.y = position.y;
-
-        if skip_y_order.is_none() {
-            transform.translation.z = -position.y * Z_PER_METER;
-            if let Some(mut sprite) = sprite {
-                sprite.set_changed();
-            }
+    for (position, altitude, mut transform, sprite) in &mut query {
+        let projected = project_2_5d(**position, **altitude);
+        transform.translation = projected;
+        if let Some(mut sprite) = sprite {
+            sprite.set_changed();
         }
     }
 }
 
 fn interpolate_transforms(
     fixed_time: Res<Time<Fixed>>,
-    mut query: Query<(
-        &SimulationPosition,
-        &mut Transform,
-        Option<&mut Sprite>,
-        Option<&SkipYOrder>,
-    )>,
+    mut query: Query<(&Position, &Altitude, &mut Transform, Option<&mut Sprite>)>,
 ) {
     let alpha = fixed_time.overstep_fraction();
-    for (position, mut transform, sprite, skip_y_order) in &mut query {
+    for (position, altitude, mut transform, sprite) in &mut query {
         let p = position.previous().lerp(**position, alpha);
-        if transform.translation.x != p.x || transform.translation.y != p.y {
-            transform.translation.x = p.x;
-            transform.translation.y = p.y;
+        let alt = altitude.previous() + (**altitude - altitude.previous()) * alpha;
+        let projected = project_2_5d(p, alt);
 
-            if skip_y_order.is_none() {
-                let old_z = transform.translation.z;
-                let new_z = -p.y * Z_PER_METER;
-                transform.translation.z = new_z;
+        if transform.translation.x != projected.x || transform.translation.y != projected.y {
+            transform.translation.x = projected.x;
+            transform.translation.y = projected.y;
+        }
 
-                if new_z != old_z
-                    && let Some(mut sprite) = sprite
-                {
-                    sprite.set_changed();
-                }
+        if transform.translation.z != projected.z {
+            transform.translation.z = projected.z;
+            if let Some(mut sprite) = sprite {
+                sprite.set_changed();
             }
         }
     }

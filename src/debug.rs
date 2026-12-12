@@ -1,8 +1,10 @@
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
 use bevy::prelude::*;
 
+use crate::camera::{CameraMarker, VIEWPORT_METERS};
+use crate::collision::CircleCollider;
 use crate::player::{PlayerIntent, PlayerMarker};
-use crate::simulation::{SimulationPosition, SimulationVelocity};
+use crate::simulation::{Altitude, Position, Velocity};
 
 pub struct DebugPlugin;
 
@@ -12,7 +14,13 @@ impl Plugin for DebugPlugin {
             .add_systems(Startup, spawn_debug_hud)
             .add_systems(
                 Update,
-                (update_debug_hud, draw_position_gizmos, draw_player_gizmos).chain(),
+                (
+                    update_debug_hud,
+                    draw_position_gizmos,
+                    draw_collider_gizmos,
+                    draw_player_gizmos,
+                )
+                    .chain(),
             );
     }
 }
@@ -41,7 +49,7 @@ fn spawn_debug_hud(mut commands: Commands) {
 fn update_debug_hud(
     diagnostics: Res<DiagnosticsStore>,
     mut hud_text: Query<&mut Text>,
-    player: Query<(&SimulationPosition, &SimulationVelocity, &PlayerIntent), With<PlayerMarker>>,
+    player: Query<(&Position, &Altitude, &Velocity, &PlayerIntent), With<PlayerMarker>>,
 ) {
     let Ok(mut text) = hud_text.single_mut() else {
         return;
@@ -52,23 +60,25 @@ fn update_debug_hud(
         .and_then(|d| d.smoothed())
         .unwrap_or(0.0);
 
-    let Ok((pos, vel, intent)) = player.single() else {
+    let Ok((pos, alt, vel, intent)) = player.single() else {
         **text = format!("FPS: {fps:.0}\n[F3] No player spawned");
         return;
     };
 
     **text = format!(
         "FPS: {fps:.0}\n\
-         Pos:    ({:.2}, {:.2})\n\
-         Vel:    ({:.2}, {:.2}) |{:.2}|\n\
+         Pos:    ({:.2}, {:.2}) alt={:.2}\n\
+         Vel:    ({:.2}, {:.2}) |{:.2}| v_alt={:.2}\n\
          Intent: ({:.2}, {:.2})\n\
          Facing: ({:.2}, {:.2})\n\
          Action: pressed={} just={}",
         pos.x,
         pos.y,
-        vel.x,
-        vel.y,
-        vel.length(),
+        **alt,
+        vel.ground.x,
+        vel.ground.y,
+        vel.ground.length(),
+        vel.altitude,
         intent.move_axis.x,
         intent.move_axis.y,
         intent.facing.x,
@@ -80,10 +90,10 @@ fn update_debug_hud(
 
 fn draw_player_gizmos(
     mut gizmos: Gizmos,
-    entities: Query<(&Transform, &PlayerIntent), With<PlayerMarker>>,
+    entities: Query<(&Position, &PlayerIntent), With<PlayerMarker>>,
 ) {
-    for (transform, intent) in entities {
-        let origin = transform.translation.truncate();
+    for (position, intent) in &entities {
+        let origin = **position;
 
         if intent.move_axis.length_squared() > 0.001 {
             gizmos.arrow_2d(
@@ -97,20 +107,80 @@ fn draw_player_gizmos(
 
 fn draw_position_gizmos(
     mut gizmos: Gizmos,
-    entities: Query<(&Transform, Option<&SimulationVelocity>)>,
+    camera: Query<&Transform, With<CameraMarker>>,
+    entities: Query<(&Position, &Altitude, Option<&Velocity>)>,
 ) {
-    for (transform, velocity) in entities {
-        let origin = transform.translation.truncate();
+    let cam_pos = camera
+        .single()
+        .map(|tf| tf.translation.truncate())
+        .unwrap_or(Vec2::ZERO);
+    let max_dist_sq = (VIEWPORT_METERS * 0.85).powi(2);
+
+    for (position, altitude, velocity) in &entities {
+        let origin = **position;
+        if origin.distance_squared(cam_pos) > max_dist_sq {
+            continue;
+        }
 
         gizmos.circle_2d(origin, 0.02, Color::srgb(0.7, 0.1, 0.1));
 
+        if **altitude > 0.005 {
+            let lifted = origin + Vec2::Y * **altitude;
+            gizmos.line_2d(origin, lifted, Color::srgba(0.9, 0.5, 0.1, 0.6));
+            gizmos.circle_2d(lifted, 0.02, Color::srgb(0.95, 0.55, 0.1));
+        }
+
         if let Some(velocity) = velocity
-            && velocity.length_squared() > 0.001
+            && velocity.ground.length_squared() > 0.001
         {
             gizmos.arrow_2d(
                 origin,
-                origin + velocity.0 * 0.35,
+                origin + velocity.ground * 0.35,
                 Color::srgb(0.2, 0.85, 1.0),
+            );
+        }
+    }
+}
+
+fn draw_collider_gizmos(
+    mut gizmos: Gizmos,
+    camera: Query<&Transform, With<CameraMarker>>,
+    colliders: Query<(&Position, &Altitude, &CircleCollider)>,
+) {
+    let cam_pos = camera
+        .single()
+        .map(|tf| tf.translation.truncate())
+        .unwrap_or(Vec2::ZERO);
+    let max_dist_sq = (VIEWPORT_METERS * 0.85).powi(2);
+
+    for (position, altitude, collider) in &colliders {
+        if collider.radius <= 0.0 {
+            continue;
+        }
+
+        let ground = **position + collider.offset;
+        if ground.distance_squared(cam_pos) > max_dist_sq {
+            continue;
+        }
+
+        let (alt_min, alt_max) = collider.altitude_range(**altitude);
+
+        gizmos.circle_2d(ground, collider.radius, Color::srgba(0.2, 0.4, 0.9, 0.35));
+
+        let bottom = ground + Vec2::Y * alt_min;
+        let top = ground + Vec2::Y * alt_max;
+        gizmos.circle_2d(bottom, collider.radius, Color::srgba(0.95, 0.65, 0.1, 0.7));
+        if alt_max > alt_min + 0.005 {
+            gizmos.circle_2d(top, collider.radius, Color::srgba(0.95, 0.3, 0.1, 0.7));
+            gizmos.line_2d(
+                bottom - Vec2::X * collider.radius,
+                top - Vec2::X * collider.radius,
+                Color::srgba(0.95, 0.5, 0.1, 0.5),
+            );
+            gizmos.line_2d(
+                bottom + Vec2::X * collider.radius,
+                top + Vec2::X * collider.radius,
+                Color::srgba(0.95, 0.5, 0.1, 0.5),
             );
         }
     }

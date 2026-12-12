@@ -2,43 +2,62 @@ use std::ops::{Deref, DerefMut};
 
 use bevy::prelude::*;
 
-use crate::bounce::Bounce;
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub enum SimulationSet {
+    Bounce,
+    Integrate,
+    Collision,
+}
 
 pub struct SimulationPlugin;
 
 impl Plugin for SimulationPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
-            FixedFirst,
-            (snapshot_previous_positions, integrate_velocity).chain(),
+        app.configure_sets(
+            FixedPostUpdate,
+            (
+                SimulationSet::Bounce,
+                SimulationSet::Integrate,
+                SimulationSet::Collision,
+            )
+                .chain(),
+        )
+        .add_systems(FixedFirst, snapshot_previous)
+        .add_systems(
+            FixedPostUpdate,
+            integrate_velocity.in_set(SimulationSet::Integrate),
         );
     }
 }
 
-fn snapshot_previous_positions(mut query: Query<&mut SimulationPosition>) {
-    for mut position in &mut query {
+fn snapshot_previous(mut positions: Query<&mut Position>, mut altitudes: Query<&mut Altitude>) {
+    for mut position in &mut positions {
         position.previous = position.current;
+    }
+    for mut altitude in &mut altitudes {
+        altitude.previous = altitude.current;
     }
 }
 
-pub fn integrate_velocity(
+fn integrate_velocity(
     time: Res<Time>,
-    mut query: Query<(&SimulationVelocity, &mut SimulationPosition)>,
+    mut query: Query<(&Velocity, &mut Position, &mut Altitude)>,
 ) {
     let delta_time = time.delta_secs();
-    for (velocity, mut position) in &mut query {
-        let p: &mut Vec2 = &mut position;
-        *p += velocity.0 * delta_time;
+    for (velocity, mut position, mut altitude) in &mut query {
+        position.current += velocity.ground * delta_time;
+        altitude.current = (altitude.current + velocity.altitude * delta_time).max(0.0);
     }
 }
 
 #[derive(Component, Clone, Copy, Debug, Default)]
-pub struct SimulationPosition {
+#[require(Altitude)]
+pub struct Position {
     previous: Vec2,
     current: Vec2,
 }
 
-impl SimulationPosition {
+impl Position {
     pub fn new(position: Vec2) -> Self {
         Self {
             previous: position,
@@ -50,17 +69,12 @@ impl SimulationPosition {
         Self::new(Vec2::new(x, y))
     }
 
-    // pub fn teleport(&mut self, position: Vec2) {
-    //     self.previous = position;
-    //     self.current = position;
-    // }
-
     pub fn previous(&self) -> Vec2 {
         self.previous
     }
 }
 
-impl Deref for SimulationPosition {
+impl Deref for Position {
     type Target = Vec2;
 
     fn deref(&self) -> &Self::Target {
@@ -68,12 +82,62 @@ impl Deref for SimulationPosition {
     }
 }
 
-impl DerefMut for SimulationPosition {
+impl DerefMut for Position {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.current
     }
 }
 
-#[derive(Component, Default, Debug, Clone, Copy, Deref, DerefMut)]
-#[require(Bounce, SimulationPosition)]
-pub struct SimulationVelocity(pub Vec2);
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct Altitude {
+    previous: f32,
+    current: f32,
+}
+
+impl Altitude {
+    pub fn new(altitude: f32) -> Self {
+        let clamped = altitude.max(0.0);
+        Self {
+            previous: clamped,
+            current: clamped,
+        }
+    }
+
+    pub fn previous(&self) -> f32 {
+        self.previous
+    }
+}
+
+impl Deref for Altitude {
+    type Target = f32;
+
+    fn deref(&self) -> &Self::Target {
+        &self.current
+    }
+}
+
+impl DerefMut for Altitude {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.current
+    }
+}
+
+#[derive(Component, Default, Debug, Clone, Copy)]
+#[require(Position)]
+pub struct Velocity {
+    pub ground: Vec2,
+    pub altitude: f32,
+}
+
+impl Velocity {
+    pub fn new(ground: Vec2, altitude: f32) -> Self {
+        Self { ground, altitude }
+    }
+
+    pub fn ground(ground: Vec2) -> Self {
+        Self {
+            ground,
+            altitude: 0.0,
+        }
+    }
+}

@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::{simulation::SimulationVelocity, sprite::LoadedSprites};
+use crate::{bounce::Bounce, simulation::Velocity, sprite::LoadedSprites};
 
 pub mod dragon;
 pub mod tree;
@@ -9,22 +9,8 @@ pub mod tree;
 pub struct RockMarker;
 
 #[derive(Component)]
-#[require(SimulationVelocity)]
+#[require(Velocity, Bounce)]
 pub struct HumanMarker;
-
-/*
-#[derive(Component)]
-struct DropMarker;
-
-#[derive(Component)]
-struct FireMarker;
-
-#[derive(Component)]
-struct SmokeMarker;
-
-#[derive(Component)]
-struct BucketMarker;
-*/
 
 fn spawn_sprited_entity<'a>(
     commands: &'a mut Commands,

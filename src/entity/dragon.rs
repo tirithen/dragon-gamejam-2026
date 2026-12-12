@@ -2,7 +2,7 @@ use bevy::prelude::*;
 
 use crate::{
     bounce::Bounce, entity::spawn_sprited_entity, fire::FlameEmitter, player::PlayerIntent,
-    sprite::LoadedSprites,
+    simulation::Velocity, sprite::LoadedSprites,
 };
 
 pub struct DragonPlugin;
@@ -14,6 +14,7 @@ impl Plugin for DragonPlugin {
 }
 
 #[derive(Component)]
+#[require(Velocity, Bounce)]
 struct DragonMarker;
 
 pub fn spawn_dragon<'a>(
@@ -28,6 +29,9 @@ pub fn spawn_dragon<'a>(
             DragonMarker,
             FlameEmitter {
                 velocity: Vec2::new(2.0, 0.0),
+                velocity_spread: Vec2::new(0.25, 0.35),
+                altitude_velocity: 0.0,
+                altitude_spread: 0.12,
                 lifetime_min: 0.6,
                 lifetime_max: 2.0,
                 drag: 0.6,
@@ -40,12 +44,9 @@ pub fn spawn_dragon<'a>(
 }
 
 fn sync_flame_emitter(
-    mut query: Query<
-        (&mut FlameEmitter, &PlayerIntent, &Sprite, Option<&Bounce>),
-        With<DragonMarker>,
-    >,
+    mut query: Query<(&mut FlameEmitter, &PlayerIntent, &Sprite), With<DragonMarker>>,
 ) {
-    for (mut emitter, intent, sprite, bounce) in &mut query {
+    for (mut emitter, intent, sprite) in &mut query {
         emitter.active = intent.action.pressed;
 
         let dir_x = if sprite.flip_x { -1.0 } else { 1.0 };
@@ -53,8 +54,8 @@ fn sync_flame_emitter(
         emitter.velocity.x = speed_x * dir_x;
 
         if let Some(size) = sprite.custom_size {
-            let hop_y = bounce.map_or(0.0, |b| b.current_height());
-            emitter.offset = Vec2::new(size.x * 0.40 * dir_x, size.y * 0.79 + hop_y);
+            emitter.offset = Vec2::new(size.x * 0.40 * dir_x, 0.0);
+            emitter.altitude_offset = size.y * 0.79;
         }
     }
 }

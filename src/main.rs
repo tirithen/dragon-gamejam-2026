@@ -11,13 +11,13 @@ use crate::{
         HumanMarker,
         dragon::{DragonPlugin, spawn_dragon},
         spawn_human, spawn_rock,
-        tree::spawn_tree,
+        tree::{TreePlugin, spawn_tree},
     },
     fire::FirePlugin,
     input::PlayerInputPlugin,
     interpolation::InterpolationPlugin,
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
-    simulation::{SimulationPlugin, SimulationPosition, SimulationVelocity},
+    simulation::{Position, SimulationPlugin, Velocity},
     sprite::{LoadedSprites, SpriteDefinition, SpritePlugin},
 };
 
@@ -68,10 +68,12 @@ fn main() {
         CollisionPlugin,
         FirePlugin,
         DragonPlugin,
+        TreePlugin,
         InterpolationPlugin::new(60.0),
         SpritePlugin::new(vec![
             SpriteDefinition::bottom_center("dragon"),
             SpriteDefinition::bottom_center("tree"),
+            SpriteDefinition::bottom_center("tree_burnt"),
             SpriteDefinition::bottom_center("rock"),
             SpriteDefinition::bottom_center("human"),
             SpriteDefinition::bottom_center("flame"),
@@ -102,24 +104,24 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
     for _ in 0..2000 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
-        spawn_rock(&mut commands, &sprites).insert(SimulationPosition::from_xy(x, y));
+        spawn_rock(&mut commands, &sprites).insert(Position::from_xy(x, y));
     }
 
     for _ in 0..3000 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
-        spawn_tree(&mut commands, &sprites).insert(SimulationPosition::from_xy(x, y));
+        spawn_tree(&mut commands, &sprites).insert(Position::from_xy(x, y));
     }
 
     for _ in 0..1000 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
-        spawn_human(&mut commands, &sprites).insert(SimulationPosition::from_xy(x, y));
+        spawn_human(&mut commands, &sprites).insert(Position::from_xy(x, y));
     }
 }
 
-fn human_velocity(mut query: Query<&mut SimulationVelocity, With<HumanMarker>>) {
+fn human_velocity(mut query: Query<&mut Velocity, With<HumanMarker>>) {
     for mut velocity in &mut query {
-        velocity.x = 0.7;
+        velocity.ground.x = 0.7;
     }
 }
