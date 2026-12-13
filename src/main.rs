@@ -19,6 +19,7 @@ use crate::{
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
     simulation::{Position, SimulationPlugin},
     sprite::{LoadedSprites, SpriteDefinition, SpritePlugin},
+    state::{AppState, StatePlugin},
 };
 
 mod background;
@@ -58,6 +59,7 @@ fn main() {
             }),
     )
     .add_plugins((
+        StatePlugin,
         CameraPlugin,
         BackgroundPlugin,
         PlayerInputPlugin,
@@ -87,7 +89,7 @@ fn main() {
             SpriteDefinition::bottom_center("the_end"),
         ]),
     ))
-    .add_systems(Startup, setup_scene);
+    .add_systems(OnEnter(AppState::InGame), setup_scene);
 
     #[cfg(feature = "dev")]
     app.add_plugins(debug::DebugPlugin);

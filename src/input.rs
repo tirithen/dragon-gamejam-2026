@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 
 use crate::player::{ActionInput, PlayerIntent, PlayerMarker};
+use crate::state::PlayState;
 
 const STICK_DEADZONE: f32 = 0.18;
 
@@ -10,9 +11,15 @@ impl Plugin for PlayerInputPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             RunFixedMainLoop,
-            gather_intent.in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
+            gather_intent
+                .in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop)
+                .run_if(in_state(PlayState::Playing)),
         )
-        .add_systems(FixedLast, clear_consumed_intent);
+        .add_systems(
+            FixedLast,
+            clear_consumed_intent.run_if(in_state(PlayState::Playing)),
+        )
+        .add_systems(OnExit(PlayState::Playing), reset_intent);
     }
 }
 
@@ -73,5 +80,15 @@ fn clear_consumed_intent(intent: Single<&mut PlayerIntent, With<PlayerMarker>>) 
     let mut intent = intent.into_inner();
     if intent.action.just_pressed {
         intent.action.just_pressed = false;
+    }
+}
+
+fn reset_intent(mut intents: Query<&mut PlayerIntent, With<PlayerMarker>>) {
+    for mut intent in &mut intents {
+        let facing = intent.facing;
+        *intent = PlayerIntent {
+            facing,
+            ..default()
+        };
     }
 }

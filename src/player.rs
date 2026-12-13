@@ -1,6 +1,6 @@
 use bevy::{prelude::*, sprite::Anchor};
 
-use crate::{entity::dragon::DragonSet, simulation::Velocity, state::GameState};
+use crate::{entity::dragon::DragonSet, simulation::Velocity, state::AppState};
 
 const PLAYER_SPEED: f32 = 1.0;
 
@@ -13,7 +13,7 @@ impl Plugin for PlayerPlugin {
             (update_velocity, flip_player_sprite)
                 .chain()
                 .before(DragonSet::Sync)
-                .run_if(in_state(GameState::Playing)),
+                .run_if(in_state(AppState::InGame)),
         );
     }
 }

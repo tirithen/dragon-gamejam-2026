@@ -2,7 +2,7 @@ use bevy::prelude::*;
 
 use crate::camera::VIEWPORT_METERS;
 use crate::sprite::{LoadedSprites, TileRepeat, apply_pixels_per_meter};
-use crate::state::GameState;
+use crate::state::AppState;
 
 #[derive(Component)]
 pub struct BackgroundGround;
@@ -11,12 +11,12 @@ pub struct BackgroundPlugin;
 
 impl Plugin for BackgroundPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(OnEnter(GameState::Playing), spawn_tiled_paper)
+        app.add_systems(OnEnter(AppState::InGame), spawn_tiled_paper)
             .add_systems(
                 PostUpdate,
                 snap_ground_to_camera
                     .after(apply_pixels_per_meter)
-                    .run_if(in_state(GameState::Playing)),
+                    .run_if(in_state(AppState::InGame)),
             );
     }
 }
@@ -24,6 +24,7 @@ impl Plugin for BackgroundPlugin {
 fn spawn_tiled_paper(mut commands: Commands, sprites: Res<LoadedSprites>) {
     commands.spawn((
         BackgroundGround,
+        DespawnOnExit(AppState::InGame),
         TileRepeat(UVec2::splat((VIEWPORT_METERS * 1.3) as u32)),
         Sprite {
             image: sprites.get("paper").image,

@@ -8,7 +8,7 @@ use crate::{
     entity::spawn_sprited_entity,
     fire::{BurnedOut, Flammable},
     sprite::{LoadedSprites, apply_pixels_per_meter},
-    state::GameState,
+    state::PlayState,
 };
 
 pub struct TreePlugin;
@@ -23,7 +23,7 @@ impl Plugin for TreePlugin {
             Update,
             (on_tree_burned_out, check_all_trees_burned)
                 .chain()
-                .run_if(in_state(GameState::Playing)),
+                .run_if(in_state(PlayState::Playing)),
         );
     }
 }
@@ -101,9 +101,9 @@ fn on_tree_burned_out(
 fn check_all_trees_burned(
     all_trees: Query<(), With<TreeMarker>>,
     unburned_trees: Query<(), (With<TreeMarker>, Without<BurnedOut>)>,
-    mut next_state: ResMut<NextState<GameState>>,
+    mut next_state: ResMut<NextState<PlayState>>,
 ) {
     if !all_trees.is_empty() && unburned_trees.is_empty() {
-        next_state.set(GameState::Ended);
+        next_state.set(PlayState::Ended);
     }
 }

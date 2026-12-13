@@ -1,7 +1,7 @@
 use bevy::{prelude::*, sprite::Anchor};
 use std::collections::HashMap;
 
-use crate::state::GameState;
+use crate::state::AppState;
 
 const SPRITE_PIXELS_PER_METER: f32 = 2000.0;
 
@@ -17,16 +17,16 @@ impl SpritePlugin {
 
 impl Plugin for SpritePlugin {
     fn build(&self, app: &mut App) {
-        app.init_state::<GameState>()
+        app.init_state::<AppState>()
             .init_resource::<LoadedSprites>()
             .insert_resource(PendingSprites {
                 definitions: self.definitions.clone(),
                 remaining: Vec::with_capacity(self.definitions.len()),
             })
-            .add_systems(OnEnter(GameState::Loading), queue_sprite_loads)
+            .add_systems(OnEnter(AppState::Loading), queue_sprite_loads)
             .add_systems(
                 Update,
-                check_sprites_loaded.run_if(in_state(GameState::Loading)),
+                check_sprites_loaded.run_if(in_state(AppState::Loading)),
             )
             .add_systems(PostUpdate, apply_pixels_per_meter);
     }
@@ -102,7 +102,7 @@ fn queue_sprite_loads(
 fn check_sprites_loaded(
     asset_server: Res<AssetServer>,
     mut pending: ResMut<PendingSprites>,
-    mut next_state: ResMut<NextState<GameState>>,
+    mut next_state: ResMut<NextState<AppState>>,
     mut commands: Commands,
 ) {
     pending
@@ -111,7 +111,7 @@ fn check_sprites_loaded(
 
     if pending.remaining.is_empty() {
         commands.remove_resource::<PendingSprites>();
-        next_state.set(GameState::Playing);
+        next_state.set(AppState::InGame);
     }
 }
 

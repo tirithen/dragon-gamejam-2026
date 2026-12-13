@@ -2,6 +2,8 @@ use std::ops::{Deref, DerefMut};
 
 use bevy::prelude::*;
 
+use crate::state::AppState;
+
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum SimulationSet {
     Bounce,
@@ -20,9 +22,13 @@ impl Plugin for SimulationPlugin {
                 SimulationSet::Integrate,
                 SimulationSet::Collision,
             )
-                .chain(),
+                .chain()
+                .run_if(in_state(AppState::InGame)),
         )
-        .add_systems(FixedFirst, snapshot_previous)
+        .add_systems(
+            FixedFirst,
+            snapshot_previous.run_if(in_state(AppState::InGame)),
+        )
         .add_systems(
             FixedPostUpdate,
             integrate_velocity.in_set(SimulationSet::Integrate),

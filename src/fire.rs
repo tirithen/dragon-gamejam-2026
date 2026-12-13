@@ -4,7 +4,7 @@ use crate::collision::{CircleCollider, CollisionLayer, LayerMask, StaticCollider
 use crate::interpolation::project_2_5d;
 use crate::simulation::{Altitude, Position, Velocity};
 use crate::sprite::LoadedSprites;
-use crate::state::GameState;
+use crate::state::AppState;
 
 pub const MAX_FLAMES: usize = 12_000;
 pub const MAX_SMOKE: usize = 10_000;
@@ -21,7 +21,12 @@ pub struct FirePlugin;
 impl Plugin for FirePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FireRng>()
-            .add_systems(FixedUpdate, randomize_flammables.before(FireSet::Emit))
+            .add_systems(
+                FixedUpdate,
+                randomize_flammables
+                    .before(FireSet::Emit)
+                    .run_if(in_state(AppState::InGame)),
+            )
             .add_systems(
                 FixedUpdate,
                 (
@@ -31,7 +36,7 @@ impl Plugin for FirePlugin {
                     step_smoke,
                 )
                     .chain()
-                    .run_if(in_state(GameState::Playing)),
+                    .run_if(in_state(AppState::InGame)),
             );
     }
 }

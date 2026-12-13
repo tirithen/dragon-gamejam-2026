@@ -7,6 +7,7 @@ use crate::{
     player::PlayerIntent,
     simulation::Velocity,
     sprite::LoadedSprites,
+    state::AppState,
 };
 
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
@@ -21,6 +22,7 @@ impl Plugin for DragonPlugin {
         app.add_systems(
             FixedUpdate,
             sync_flame_emitter
+                .run_if(in_state(AppState::InGame))
                 .in_set(DragonSet::Sync)
                 .before(FireSet::Emit),
         );
