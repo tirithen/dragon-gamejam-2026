@@ -11,7 +11,7 @@ use crate::{
     entity::{
         HumanMarker,
         dragon::{DragonPlugin, spawn_dragon},
-        spawn_human, spawn_rock,
+        spawn_branch, spawn_human, spawn_rock,
         tree::{TreePlugin, spawn_tree},
     },
     fire::FirePlugin,
@@ -80,6 +80,8 @@ fn main() {
             SpriteDefinition::bottom_center("tree2_burnt"),
             SpriteDefinition::bottom_center("rock1"),
             SpriteDefinition::bottom_center("rock2"),
+            SpriteDefinition::bottom_center("branch1"),
+            SpriteDefinition::bottom_center("branch2"),
             SpriteDefinition::bottom_center("human"),
             SpriteDefinition::bottom_center("flame1"),
             SpriteDefinition::bottom_center("flame2"),
@@ -112,10 +114,20 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
     let min = -3.0;
     let max = 3.0;
 
-    for _ in 0..10 {
+    for _ in 0..200 {
+        let min = min * 3.0;
+        let max = max * 3.0;
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
         spawn_rock(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
+    }
+
+    for _ in 0..100 {
+        let min = min * 3.0;
+        let max = max * 3.0;
+        let x = min + rng.f32() * (max - min);
+        let y = min + rng.f32() * (max - min);
+        spawn_branch(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
     }
 
     for _ in 0..5 {

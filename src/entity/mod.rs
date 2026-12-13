@@ -10,6 +10,9 @@ pub mod tree;
 pub struct RockMarker;
 
 #[derive(Component)]
+pub struct BranchMarker;
+
+#[derive(Component)]
 #[require(Velocity, Bounce)]
 pub struct HumanMarker;
 
@@ -46,6 +49,19 @@ pub fn spawn_rock<'a>(
 ) -> EntityCommands<'a> {
     let name = if rng.f32() < 0.5 { "rock1" } else { "rock2" };
     spawn_sprited_entity(commands, sprites, name, rng.bool(), RockMarker)
+}
+
+pub fn spawn_branch<'a>(
+    commands: &'a mut Commands,
+    sprites: &Res<LoadedSprites>,
+    rng: &'a mut Rng,
+) -> EntityCommands<'a> {
+    let name = if rng.f32() < 0.5 {
+        "branch1"
+    } else {
+        "branch2"
+    };
+    spawn_sprited_entity(commands, sprites, name, rng.bool(), BranchMarker)
 }
 
 pub fn spawn_human<'a>(
