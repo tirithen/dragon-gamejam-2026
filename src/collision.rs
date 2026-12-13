@@ -8,8 +8,7 @@ use crate::simulation::{Altitude, Position, SimulationSet};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum CollisionLayer {
-    Flame = 1 << 0,
-    Tree = 1 << 1,
+    Tree = 1 << 0,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -17,9 +16,6 @@ pub enum CollisionLayer {
 pub struct LayerMask(u8);
 
 impl LayerMask {
-    pub const NONE: Self = Self(0);
-    pub const ALL: Self = Self(u8::MAX);
-
     #[inline]
     pub const fn contains(self, layer: CollisionLayer) -> bool {
         (self.0 & (layer as u8)) != 0
@@ -120,26 +116,6 @@ impl CircleCollider {
         )
     }
 
-    pub fn dynamic_body(
-        offset: Vec2,
-        altitude_offset: f32,
-        radius: f32,
-        layer: CollisionLayer,
-        solid_mask: impl Into<LayerMask>,
-    ) -> (Self, DynamicCollider) {
-        (
-            Self {
-                offset,
-                altitude_offset,
-                radius,
-                layer,
-            },
-            DynamicCollider {
-                solid_mask: solid_mask.into(),
-            },
-        )
-    }
-
     #[inline]
     pub fn center_altitude(&self, base_altitude: f32) -> f32 {
         base_altitude + self.altitude_offset
@@ -221,31 +197,6 @@ impl SpatialIndex {
                 }
                 ControlFlow::<()>::Continue(())
             });
-    }
-
-    pub fn first_overlap(
-        &self,
-        position: Vec2,
-        altitude: f32,
-        radius: f32,
-        mask: impl Into<LayerMask>,
-    ) -> Option<SpatialEntry> {
-        let mask = mask.into();
-        if mask.is_empty() {
-            return None;
-        }
-        let envelope = AABB::from_center([position.x, position.y], radius);
-        match self
-            .tree
-            .locate_in_envelope_intersecting_int(envelope, |&entry| {
-                if entry.overlaps(position, altitude, radius, mask) {
-                    return ControlFlow::Break(entry);
-                }
-                ControlFlow::Continue(())
-            }) {
-            ControlFlow::Break(hit) => Some(hit),
-            ControlFlow::Continue(()) => None,
-        }
     }
 }
 

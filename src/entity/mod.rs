@@ -31,7 +31,7 @@ fn spawn_sprited_entity<'a>(
             ..default()
         },
         if flip_x {
-            let mut anchor = handle.anchor.clone();
+            let mut anchor = handle.anchor;
             anchor.x = -anchor.x;
             anchor
         } else {

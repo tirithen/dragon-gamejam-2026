@@ -110,26 +110,22 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
     ));
 
     let mut rng = Rng::with_seed(12345);
-    let min = -3.0;
-    let max = 3.0;
+    let min = -7.0;
+    let max = 7.0;
 
     for _ in 0..200 {
-        let min = min * 3.0;
-        let max = max * 3.0;
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
         spawn_rock(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
     }
 
     for _ in 0..100 {
-        let min = min * 3.0;
-        let max = max * 3.0;
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
         spawn_branch(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
     }
 
-    for _ in 0..5 {
+    for _ in 0..100 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
         spawn_tree(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
