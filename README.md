@@ -10,13 +10,13 @@ Be a tiny pencil-drawn dragon. Burn down every last tree on the page.
 [![Art: CC BY-SA 4.0](https://img.shields.io/badge/Art-CC_BY--SA_4.0-333333?style=flat-square&logo=creativecommons&logoColor=white)](https://creativecommons.org/licenses/by-sa/4.0/)
 
 [![Play Dragonfire on itch.io](gameplay.webp)](https://tirithen.itch.io/dragonfire)
-*Click the animation above to play directly in your browser — built in 48 hours for [Dragon's Christmas Jam 2026](https://itch.io/jam/dragons-christmas-jam-2026).*
+*Click the animation above to play directly in your browser. Built in 48 hours for [Dragon's Christmas Jam 2026](https://itch.io/jam/dragons-christmas-jam-2026).*
 
 Hop across a sheet of paper, breathe sketchy flames into the treetops, and watch a single spark turn a quiet woodland into a chain reaction. Smoke drifts up off the page, leafy canopies burn down to bare black twigs, and once every last tree is toast, you get a storybook ending.
 
 ## Real Paper, Real Pencil
 
-Every visual in Dragonfire is 100% handmade on physical paper. Adela drew each dragon, tree, rock, flame, smoke cloud, and charred trunk with graphite pencil and ink pen, then scanned every sheet. Nothing was digitally repainted or retouched—the drawings were simply masked out from the paper and dropped straight into the game, layered over a real scanned sheet of paper tiling endlessly beneath your feet.
+Every visual in Dragonfire is 100% handmade on physical paper. Adela drew each dragon, tree, rock, flame, smoke cloud, and charred trunk with graphite pencil and ink pen, then scanned every sheet. Nothing was digitally repainted or retouched. The drawings were simply masked out from the paper and dropped straight into the game, layered over a real scanned sheet of paper tiling endlessly beneath your feet.
 
 ## Controls
 
@@ -56,8 +56,8 @@ Or build an optimized release binary with `cargo run --release`.
 
 ## Credits
 
-* **Fredrik** — architecture, Bevy development, and code (a mix of hand-written Rust and AI-assisted code, all reviewed and edited by hand)
-* **Adela** — all illustrations and paper-cutout artwork (100% hand-drawn on paper and scanned at 1200 DPI)
+* **Fredrik**: architecture, Bevy development, and code (a mix of hand-written Rust and AI-assisted code, all reviewed and edited by hand)
+* **Adela**: all illustrations and paper-cutout artwork (100% hand-drawn on paper and scanned at 1200 DPI)
 
 ## License
 
@@ -71,4 +71,3 @@ Contributions are welcome. Unless you state otherwise, code contributions fall u
 ### No AI Training on the Artwork
 
 Pursuant to Article 4(3) of EU Directive 2019/790 and applicable copyright law, all rights are expressly reserved against Text and Data Mining (TDM) and AI/machine learning training for the artwork in `assets/`. Do not scrape, collect, or use Adela's illustrations to train, fine-tune, or evaluate AI models.
-
