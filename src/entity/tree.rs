@@ -1,6 +1,6 @@
-use std::{fmt::Display, path::Path};
+use std::fmt::Display;
 
-use bevy::{asset::AssetPath, prelude::*};
+use bevy::prelude::*;
 use fastrand::Rng;
 
 use crate::{
@@ -21,7 +21,9 @@ impl Plugin for TreePlugin {
         )
         .add_systems(
             Update,
-            on_tree_burned_out.run_if(in_state(GameState::Playing)),
+            (on_tree_burned_out, check_all_trees_burned)
+                .chain()
+                .run_if(in_state(GameState::Playing)),
         );
     }
 }
@@ -93,5 +95,15 @@ fn on_tree_burned_out(
         };
         sprite.image = sprites.get(new_name).image;
         sprite.custom_size = None;
+    }
+}
+
+fn check_all_trees_burned(
+    all_trees: Query<(), With<TreeMarker>>,
+    unburned_trees: Query<(), (With<TreeMarker>, Without<BurnedOut>)>,
+    mut next_state: ResMut<NextState<GameState>>,
+) {
+    if !all_trees.is_empty() && unburned_trees.is_empty() {
+        next_state.set(GameState::Ended);
     }
 }

@@ -7,6 +7,7 @@ use crate::{
     bounce::BouncePlugin,
     camera::{CameraPlugin, CameraTargetMarker},
     collision::CollisionPlugin,
+    end::EndPlugin,
     entity::{
         HumanMarker,
         dragon::{DragonPlugin, spawn_dragon},
@@ -28,6 +29,7 @@ mod camera;
 mod collision;
 #[cfg(feature = "dev")]
 mod debug;
+mod end;
 mod entity;
 mod fire;
 mod input;
@@ -68,6 +70,7 @@ fn main() {
         FirePlugin,
         DragonPlugin,
         TreePlugin,
+        EndPlugin,
         InterpolationPlugin::new(60.0),
         SpritePlugin::new(vec![
             SpriteDefinition::bottom_center("dragon"),
@@ -83,6 +86,7 @@ fn main() {
             SpriteDefinition::bottom_center("smoke1"),
             SpriteDefinition::bottom_center("smoke2"),
             SpriteDefinition::bottom_center("paper"),
+            SpriteDefinition::bottom_center("the_end"),
         ]),
     ))
     .add_systems(Startup, setup_scene)
@@ -105,22 +109,22 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
     ));
 
     let mut rng = Rng::with_seed(12345);
-    let min = -30.0;
-    let max = 30.0;
+    let min = -3.0;
+    let max = 3.0;
 
-    for _ in 0..2000 {
+    for _ in 0..10 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
         spawn_rock(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
     }
 
-    for _ in 0..3000 {
+    for _ in 0..5 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
         spawn_tree(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
     }
 
-    for _ in 0..1000 {
+    for _ in 0..10 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
         spawn_human(&mut commands, &sprites).insert(Position::from_xy(x, y));
