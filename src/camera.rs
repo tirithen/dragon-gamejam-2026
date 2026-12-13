@@ -25,7 +25,7 @@ pub struct CameraTargetMarker;
 fn setup_camera(mut commands: Commands) {
     commands.spawn((
         Camera2d,
-        Msaa::Sample8,
+        Msaa::Off,
         Fxaa::default(),
         Projection::Orthographic(OrthographicProjection {
             scaling_mode: ScalingMode::AutoMax {
