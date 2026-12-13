@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::player::{PlayerIntent, PlayerMarker};
+use crate::player::{ActionInput, PlayerIntent, PlayerMarker};
 
 const STICK_DEADZONE: f32 = 0.18;
 
@@ -19,8 +19,10 @@ impl Plugin for PlayerInputPlugin {
 fn gather_intent(
     keys: Res<ButtonInput<KeyCode>>,
     gamepads: Query<&Gamepad>,
-    mut intent: Single<&mut PlayerIntent, With<PlayerMarker>>,
+    intent: Single<&mut PlayerIntent, With<PlayerMarker>>,
 ) {
+    let mut intent = intent.into_inner();
+
     let keyboard_x = (keys.pressed(KeyCode::KeyD) || keys.pressed(KeyCode::ArrowRight)) as i8
         - (keys.pressed(KeyCode::KeyA) || keys.pressed(KeyCode::ArrowLeft)) as i8;
     let keyboard_y = (keys.pressed(KeyCode::KeyW) || keys.pressed(KeyCode::ArrowUp)) as i8
@@ -43,8 +45,8 @@ fn gather_intent(
         })
         .sum();
 
-    intent.move_axis = (keyboard_axis + pad_axis).clamp_length_max(1.0);
-    intent.facing = intent.move_axis.try_normalize().unwrap_or(intent.facing);
+    let move_axis = (keyboard_axis + pad_axis).clamp_length_max(1.0);
+    let facing = move_axis.try_normalize().unwrap_or(intent.facing);
 
     let pad_pressed = gamepads
         .iter()
@@ -53,10 +55,23 @@ fn gather_intent(
         .iter()
         .any(|gamepad| gamepad.just_pressed(GamepadButton::South));
 
-    intent.action.pressed = keys.pressed(KeyCode::Space) || pad_pressed;
-    intent.action.just_pressed |= keys.just_pressed(KeyCode::Space) || pad_just_pressed;
+    let next = PlayerIntent {
+        move_axis,
+        facing,
+        action: ActionInput {
+            pressed: keys.pressed(KeyCode::Space) || pad_pressed,
+            just_pressed: intent.action.just_pressed
+                || keys.just_pressed(KeyCode::Space)
+                || pad_just_pressed,
+        },
+    };
+
+    intent.set_if_neq(next);
 }
 
-fn clear_consumed_intent(mut intent: Single<&mut PlayerIntent, With<PlayerMarker>>) {
-    intent.action.just_pressed = false;
+fn clear_consumed_intent(intent: Single<&mut PlayerIntent, With<PlayerMarker>>) {
+    let mut intent = intent.into_inner();
+    if intent.action.just_pressed {
+        intent.action.just_pressed = false;
+    }
 }

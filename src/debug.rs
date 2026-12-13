@@ -3,6 +3,7 @@ use bevy::prelude::*;
 
 use crate::camera::{CameraMarker, VIEWPORT_METERS};
 use crate::collision::CircleCollider;
+use crate::fire::{Burning, Flammable};
 use crate::player::{PlayerIntent, PlayerMarker};
 use crate::simulation::{Altitude, Position, Velocity};
 
@@ -145,7 +146,13 @@ fn draw_position_gizmos(
 fn draw_collider_gizmos(
     mut gizmos: Gizmos,
     camera: Query<&Transform, With<CameraMarker>>,
-    colliders: Query<(&Position, &Altitude, &CircleCollider)>,
+    colliders: Query<(
+        &Position,
+        &Altitude,
+        &CircleCollider,
+        Option<&Flammable>,
+        Has<Burning>,
+    )>,
 ) {
     let cam_pos = camera
         .single()
@@ -153,7 +160,7 @@ fn draw_collider_gizmos(
         .unwrap_or(Vec2::ZERO);
     let max_dist_sq = (VIEWPORT_METERS * 0.85).powi(2);
 
-    for (position, altitude, collider) in &colliders {
+    for (position, altitude, collider, flammable, is_burning) in &colliders {
         if collider.radius <= 0.0 {
             continue;
         }
@@ -163,25 +170,21 @@ fn draw_collider_gizmos(
             continue;
         }
 
-        let (alt_min, alt_max) = collider.altitude_range(**altitude);
+        let color = if is_burning {
+            Color::srgba(0.95, 0.15, 0.1, 0.85)
+        } else if let Some(flammable) = flammable {
+            let heat_t = (flammable.heat / flammable.ignition_heat.max(1e-4)).clamp(0.0, 1.0);
+            Color::srgba(
+                0.2 + 0.75 * heat_t,
+                0.65 - 0.15 * heat_t,
+                0.25 * (1.0 - heat_t),
+                0.7,
+            )
+        } else {
+            Color::srgba(0.2, 0.5, 0.9, 0.6)
+        };
 
-        gizmos.circle_2d(ground, collider.radius, Color::srgba(0.2, 0.4, 0.9, 0.35));
-
-        let bottom = ground + Vec2::Y * alt_min;
-        let top = ground + Vec2::Y * alt_max;
-        gizmos.circle_2d(bottom, collider.radius, Color::srgba(0.95, 0.65, 0.1, 0.7));
-        if alt_max > alt_min + 0.005 {
-            gizmos.circle_2d(top, collider.radius, Color::srgba(0.95, 0.3, 0.1, 0.7));
-            gizmos.line_2d(
-                bottom - Vec2::X * collider.radius,
-                top - Vec2::X * collider.radius,
-                Color::srgba(0.95, 0.5, 0.1, 0.5),
-            );
-            gizmos.line_2d(
-                bottom + Vec2::X * collider.radius,
-                top + Vec2::X * collider.radius,
-                Color::srgba(0.95, 0.5, 0.1, 0.5),
-            );
-        }
+        let center = ground + Vec2::Y * collider.center_altitude(**altitude);
+        gizmos.circle_2d(center, collider.radius, color);
     }
 }

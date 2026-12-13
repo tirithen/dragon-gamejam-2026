@@ -1,15 +1,29 @@
 use bevy::prelude::*;
 
 use crate::{
-    bounce::Bounce, entity::spawn_sprited_entity, fire::FlameEmitter, player::PlayerIntent,
-    simulation::Velocity, sprite::LoadedSprites,
+    bounce::Bounce,
+    entity::spawn_sprited_entity,
+    fire::{FireSet, FlameEmitter},
+    player::PlayerIntent,
+    simulation::Velocity,
+    sprite::LoadedSprites,
 };
+
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub enum DragonSet {
+    Sync,
+}
 
 pub struct DragonPlugin;
 
 impl Plugin for DragonPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(FixedUpdate, sync_flame_emitter);
+        app.add_systems(
+            FixedUpdate,
+            sync_flame_emitter
+                .in_set(DragonSet::Sync)
+                .before(FireSet::Emit),
+        );
     }
 }
 

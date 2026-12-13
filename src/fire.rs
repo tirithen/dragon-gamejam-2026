@@ -10,17 +10,26 @@ pub const MAX_FLAMES: usize = 12_000;
 pub const MAX_SMOKE: usize = 10_000;
 
 const FLAME_HIT_RADIUS: f32 = 0.12;
-const FLAME_ALTITUDE_HALF: f32 = 0.08;
+
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub enum FireSet {
+    Emit,
+}
 
 pub struct FirePlugin;
 
 impl Plugin for FirePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FireRng>()
-            .add_systems(FixedUpdate, randomize_flammables)
+            .add_systems(FixedUpdate, randomize_flammables.before(FireSet::Emit))
             .add_systems(
                 FixedUpdate,
-                (emit_flames, step_flames, step_flammables, step_smoke)
+                (
+                    emit_flames.in_set(FireSet::Emit),
+                    step_flames,
+                    step_flammables,
+                    step_smoke,
+                )
                     .chain()
                     .run_if(in_state(GameState::Playing)),
             );
@@ -44,7 +53,7 @@ impl Flammable {
         Self {
             heat: 0.0,
             ignition_heat,
-            cooling_rate: 0.8,
+            cooling_rate: 2.0,
             fuel,
             max_fuel: fuel,
             burn_rate,
@@ -276,63 +285,54 @@ fn step_flames(
         let alt = **altitude;
         let mut hit_target = false;
 
-        static_index.for_each_overlap(
-            ground_pos,
-            FLAME_HIT_RADIUS,
-            alt - FLAME_ALTITUDE_HALF,
-            alt + FLAME_ALTITUDE_HALF,
-            p.hit_mask,
-            |hit| {
-                if hit_target || p.source == Some(hit.entity) {
-                    return;
-                }
+        static_index.for_each_overlap(ground_pos, alt, FLAME_HIT_RADIUS, p.hit_mask, |hit| {
+            if hit_target || p.source == Some(hit.entity) {
+                return;
+            }
 
-                if let Ok((mut flammable, collider, is_burning)) = flammables.get_mut(hit.entity) {
-                    hit_target = true;
+            if let Ok((mut flammable, collider, is_burning)) = flammables.get_mut(hit.entity) {
+                hit_target = true;
+
+                if is_burning || flammable.ignited {
                     flammable.fuel = (flammable.fuel - p.damage).max(0.0);
+                } else {
+                    flammable.heat += p.heat;
+                    if flammable.heat >= flammable.ignition_heat {
+                        flammable.ignited = true;
 
-                    if !is_burning && !flammable.ignited {
-                        flammable.heat += p.heat;
-                        if flammable.heat >= flammable.ignition_heat {
-                            flammable.ignited = true;
+                        let base_rate = rand_range(&mut rng.0, 10.0, 16.0);
 
-                            let crown_mid = collider.altitude_offset + collider.height * 0.5;
-                            let crown_half = collider.height * 0.5;
-                            let base_rate = rand_range(&mut rng.0, 10.0, 16.0);
-
-                            commands.entity(hit.entity).insert((
-                                Burning { base_rate },
-                                FlameEmitter {
-                                    // Liten negativ y-bias på markplanet så lågorna syns framför kronan
-                                    offset: collider.offset + Vec2::new(0.0, -0.04),
-                                    altitude_offset: crown_mid,
-                                    spawn_radius: Vec2::new(
-                                        collider.radius * 0.75,
-                                        collider.radius * 0.25,
-                                    ),
-                                    altitude_spawn_radius: crown_half * 0.65,
-                                    velocity: Vec2::ZERO,
-                                    velocity_spread: Vec2::new(
-                                        rand_range(&mut rng.0, 0.7, 1.1),
-                                        rand_range(&mut rng.0, 0.5, 0.9),
-                                    ),
-                                    altitude_velocity: rand_range(&mut rng.0, 0.5, 0.9),
-                                    altitude_spread: 0.25,
-                                    drag: rand_range(&mut rng.0, 2.2, 3.0),
-                                    lifetime_min: 0.35,
-                                    lifetime_max: 0.65,
-                                    rate_per_sec: base_rate,
-                                    heat: 0.7,
-                                    damage: 0.1,
-                                    active: true,
-                                    ..default()
-                                },
-                            ));
-                        }
+                        commands.entity(hit.entity).insert((
+                            Burning { base_rate },
+                            FlameEmitter {
+                                offset: collider.offset + Vec2::new(0.0, -0.04),
+                                altitude_offset: collider.altitude_offset - collider.radius * 0.35,
+                                spawn_radius: Vec2::new(
+                                    collider.radius * 0.7,
+                                    collider.radius * 0.25,
+                                ),
+                                altitude_spawn_radius: collider.radius * 0.3,
+                                velocity: Vec2::ZERO,
+                                velocity_spread: Vec2::new(
+                                    rand_range(&mut rng.0, 1.3, 1.7),
+                                    rand_range(&mut rng.0, 0.30, 0.40),
+                                ),
+                                altitude_velocity: rand_range(&mut rng.0, 0.55, 0.70),
+                                altitude_spread: 0.10,
+                                drag: rand_range(&mut rng.0, 0.8, 1.1),
+                                lifetime_min: 0.55,
+                                lifetime_max: 0.95,
+                                rate_per_sec: base_rate,
+                                heat: 1.0,
+                                damage: 0.15,
+                                active: true,
+                                ..default()
+                            },
+                        ));
                     }
                 }
-            },
-        );
+            }
+        });
 
         if hit_target || p.age >= p.max_age {
             let scale = transform.scale.x * 0.9;

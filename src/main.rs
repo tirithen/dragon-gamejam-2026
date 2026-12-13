@@ -18,10 +18,10 @@ use crate::{
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
     simulation::{Position, SimulationPlugin, Velocity},
     sprite::{LoadedSprites, SpriteDefinition, SpritePlugin},
+    state::GameState,
 };
 
 mod background;
-mod behavior;
 mod bounce;
 mod camera;
 mod collision;
@@ -80,7 +80,10 @@ fn main() {
         ]),
     ))
     .add_systems(Startup, setup_scene)
-    .add_systems(FixedUpdate, human_velocity);
+    .add_systems(
+        FixedUpdate,
+        human_velocity.run_if(in_state(GameState::Playing)),
+    );
 
     #[cfg(feature = "dev")]
     app.add_plugins(debug::DebugPlugin);
@@ -120,6 +123,8 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
 
 fn human_velocity(mut query: Query<&mut Velocity, With<HumanMarker>>) {
     for mut velocity in &mut query {
-        velocity.ground.x = 0.7;
+        if velocity.ground.x != 0.7 {
+            velocity.ground.x = 0.7;
+        }
     }
 }
