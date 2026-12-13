@@ -70,8 +70,8 @@ fn main() {
         InterpolationPlugin::new(60.0),
         SpritePlugin::new(vec![
             SpriteDefinition::bottom_center("dragon"),
-            SpriteDefinition::bottom_center("tree"),
-            SpriteDefinition::bottom_center("tree_burnt"),
+            SpriteDefinition::bottom_center("tree1"),
+            SpriteDefinition::bottom_center("tree1_burnt"),
             SpriteDefinition::bottom_center("rock"),
             SpriteDefinition::bottom_center("human"),
             SpriteDefinition::bottom_center("flame"),

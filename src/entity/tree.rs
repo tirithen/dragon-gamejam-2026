@@ -33,7 +33,7 @@ pub fn spawn_tree<'a>(
     spawn_sprited_entity(
         commands,
         sprites,
-        "tree",
+        "tree1",
         (
             TreeMarker,
             Flammable::new(35.0, 20.0, 1.0, 0.2),
@@ -60,7 +60,7 @@ fn on_tree_burned_out(
     sprites: Res<LoadedSprites>,
 ) {
     for mut sprite in &mut trees {
-        sprite.image = sprites.get("tree_burnt").image;
+        sprite.image = sprites.get("tree1_burnt").image;
         sprite.custom_size = None;
     }
 }
