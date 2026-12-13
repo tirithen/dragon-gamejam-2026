@@ -32,10 +32,16 @@ impl Plugin for SimulationPlugin {
 
 fn snapshot_previous(mut positions: Query<&mut Position>, mut altitudes: Query<&mut Altitude>) {
     for mut position in &mut positions {
-        position.previous = position.current;
+        if position.previous != position.current {
+            let current = position.current;
+            position.bypass_change_detection().previous = current;
+        }
     }
     for mut altitude in &mut altitudes {
-        altitude.previous = altitude.current;
+        if altitude.previous != altitude.current {
+            let current = altitude.current;
+            altitude.bypass_change_detection().previous = current;
+        }
     }
 }
 
@@ -45,8 +51,15 @@ fn integrate_velocity(
 ) {
     let delta_time = time.delta_secs();
     for (velocity, mut position, mut altitude) in &mut query {
-        position.current += velocity.ground * delta_time;
-        altitude.current = (altitude.current + velocity.altitude * delta_time).max(0.0);
+        if velocity.ground != Vec2::ZERO {
+            position.current += velocity.ground * delta_time;
+        }
+        if velocity.altitude != 0.0 {
+            let next = (altitude.current + velocity.altitude * delta_time).max(0.0);
+            if next != altitude.current {
+                altitude.current = next;
+            }
+        }
     }
 }
 
@@ -132,12 +145,5 @@ pub struct Velocity {
 impl Velocity {
     pub fn new(ground: Vec2, altitude: f32) -> Self {
         Self { ground, altitude }
-    }
-
-    pub fn ground(ground: Vec2) -> Self {
-        Self {
-            ground,
-            altitude: 0.0,
-        }
     }
 }
