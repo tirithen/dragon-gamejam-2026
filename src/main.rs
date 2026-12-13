@@ -87,7 +87,6 @@ fn main() {
             SpriteDefinition::bottom_center("the_end"),
         ]),
     ));
-    // .add_systems(OnEnter(AppState::InGame), setup_scene);
 
     #[cfg(feature = "dev")]
     app.add_plugins(debug::DebugPlugin);
