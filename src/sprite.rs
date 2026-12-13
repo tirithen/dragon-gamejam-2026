@@ -60,7 +60,10 @@ pub struct LoadedSprites {
 
 impl LoadedSprites {
     pub fn get(&self, name: &str) -> SpriteHandle {
-        self.handles[name].clone()
+        self.handles
+            .get(name)
+            .unwrap_or_else(|| panic!("unable to load sprite \"{name}\""))
+            .clone()
     }
 }
 

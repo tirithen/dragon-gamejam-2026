@@ -183,7 +183,13 @@ fn emit_flames(
 ) {
     let delta_time = time.delta_secs();
     let mut active_flames = existing_flames.iter().len();
-    let flame = sprites.get("flame");
+
+    let name = if rng.0.f32() < 0.5 {
+        "flame1"
+    } else {
+        "flame2"
+    };
+    let flame = sprites.get(name);
 
     for (emitter_entity, position, entity_altitude, mut emitter) in &mut emitters {
         if !emitter.active || emitter.rate_per_sec <= 0.0 {
@@ -273,7 +279,13 @@ fn step_flames(
 ) {
     let delta_time = time.delta_secs();
     let mut active_smoke = existing_smoke.iter().len();
-    let smoke = sprites.get("smoke");
+
+    let name = if rng.0.f32() < 0.5 {
+        "smoke1"
+    } else {
+        "smoke2"
+    };
+    let smoke = sprites.get(name);
 
     for (entity, mut p, position, altitude, mut velocity, transform, mut sprite) in &mut flames {
         let damp = (1.0 - p.drag * delta_time).max(0.0);

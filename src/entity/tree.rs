@@ -1,4 +1,7 @@
-use bevy::prelude::*;
+use std::{fmt::Display, path::Path};
+
+use bevy::{asset::AssetPath, prelude::*};
+use fastrand::Rng;
 
 use crate::{
     collision::{CircleCollider, CollisionLayer},
@@ -23,20 +26,43 @@ impl Plugin for TreePlugin {
     }
 }
 
-#[derive(Component)]
-pub struct TreeMarker;
+#[derive(Component, PartialEq, Eq)]
+pub enum TreeMarker {
+    Tree1,
+    Tree2,
+}
+
+impl Display for TreeMarker {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}",
+            match self {
+                Self::Tree1 => "tree1",
+                Self::Tree2 => "tree2",
+            }
+        )
+    }
+}
 
 pub fn spawn_tree<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
+    rng: &mut Rng,
 ) -> EntityCommands<'a> {
+    let marker = if rng.f32() < 0.5 {
+        TreeMarker::Tree1
+    } else {
+        TreeMarker::Tree2
+    };
     spawn_sprited_entity(
         commands,
         sprites,
-        "tree1",
+        &marker.to_string(),
+        rng.bool(),
         (
-            TreeMarker,
-            Flammable::new(35.0, 20.0, 1.0, 0.2),
+            marker,
+            Flammable::new(10.0, 20.0, 1.0, 0.2),
             CircleCollider::static_body(Vec2::ZERO, 0.0, 0.0, CollisionLayer::Tree),
         ),
     )
@@ -56,11 +82,16 @@ fn sync_tree_crown_collider(
 }
 
 fn on_tree_burned_out(
-    mut trees: Query<&mut Sprite, (With<TreeMarker>, Added<BurnedOut>)>,
+    mut trees: Query<(&mut Sprite, &TreeMarker), Added<BurnedOut>>,
     sprites: Res<LoadedSprites>,
 ) {
-    for mut sprite in &mut trees {
-        sprite.image = sprites.get("tree1_burnt").image;
+    for (mut sprite, marker) in &mut trees {
+        let new_name = if marker == &TreeMarker::Tree1 {
+            "tree1_burnt"
+        } else {
+            "tree2_burnt"
+        };
+        sprite.image = sprites.get(new_name).image;
         sprite.custom_size = None;
     }
 }

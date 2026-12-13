@@ -1,5 +1,6 @@
 use bevy::asset::AssetMetaCheck;
 use bevy::prelude::*;
+use fastrand::Rng;
 
 use crate::{
     background::BackgroundPlugin,
@@ -72,10 +73,15 @@ fn main() {
             SpriteDefinition::bottom_center("dragon"),
             SpriteDefinition::bottom_center("tree1"),
             SpriteDefinition::bottom_center("tree1_burnt"),
-            SpriteDefinition::bottom_center("rock"),
+            SpriteDefinition::bottom_center("tree2"),
+            SpriteDefinition::bottom_center("tree2_burnt"),
+            SpriteDefinition::bottom_center("rock1"),
+            SpriteDefinition::bottom_center("rock2"),
             SpriteDefinition::bottom_center("human"),
-            SpriteDefinition::bottom_center("flame"),
-            SpriteDefinition::bottom_center("smoke"),
+            SpriteDefinition::bottom_center("flame1"),
+            SpriteDefinition::bottom_center("flame2"),
+            SpriteDefinition::bottom_center("smoke1"),
+            SpriteDefinition::bottom_center("smoke2"),
             SpriteDefinition::bottom_center("paper"),
         ]),
     ))
@@ -98,20 +104,20 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
         CameraTargetMarker,
     ));
 
-    let mut rng = fastrand::Rng::with_seed(12345);
+    let mut rng = Rng::with_seed(12345);
     let min = -30.0;
     let max = 30.0;
 
     for _ in 0..2000 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
-        spawn_rock(&mut commands, &sprites).insert(Position::from_xy(x, y));
+        spawn_rock(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
     }
 
     for _ in 0..3000 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
-        spawn_tree(&mut commands, &sprites).insert(Position::from_xy(x, y));
+        spawn_tree(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
     }
 
     for _ in 0..1000 {

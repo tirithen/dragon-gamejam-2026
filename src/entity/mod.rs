@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use fastrand::Rng;
 
 use crate::{bounce::Bounce, simulation::Velocity, sprite::LoadedSprites};
 
@@ -16,12 +17,23 @@ fn spawn_sprited_entity<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
     name: &str,
+    flip_x: bool,
     extra: impl Bundle,
 ) -> EntityCommands<'a> {
     let handle = sprites.get(name);
     commands.spawn((
-        Sprite::from(handle.image),
-        handle.anchor,
+        Sprite {
+            image: handle.image,
+            flip_x,
+            ..default()
+        },
+        if flip_x {
+            let mut anchor = handle.anchor.clone();
+            anchor.x = -anchor.x;
+            anchor
+        } else {
+            handle.anchor
+        },
         Transform::default(),
         extra,
     ))
@@ -30,13 +42,15 @@ fn spawn_sprited_entity<'a>(
 pub fn spawn_rock<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
+    rng: &'a mut Rng,
 ) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "rock", RockMarker)
+    let name = if rng.f32() < 0.5 { "rock1" } else { "rock2" };
+    spawn_sprited_entity(commands, sprites, name, rng.bool(), RockMarker)
 }
 
 pub fn spawn_human<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
 ) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "human", HumanMarker)
+    spawn_sprited_entity(commands, sprites, "human", false, HumanMarker)
 }
