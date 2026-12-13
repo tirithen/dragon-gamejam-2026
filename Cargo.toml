@@ -7,7 +7,6 @@ license = "MIT OR Apache-2.0 OR CC0-1.0"
 [dependencies]
 bevy = { version = "0.20", default-features = false, features = ["2d", "ui", "webp", "bevy_anti_alias"] }
 bevy-inspector-egui = { version = "0.38", default-features = false, features = ["2d"], optional = true }
-bevy_enoki = "0.8"
 fastrand = "2.5.0"
 rstar = "0.14.0"
 

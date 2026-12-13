@@ -1,6 +1,5 @@
 use bevy::asset::AssetMetaCheck;
 use bevy::prelude::*;
-use bevy_enoki::EnokiPlugin;
 
 use crate::{
     background::BackgroundPlugin,
@@ -58,7 +57,6 @@ fn main() {
             }),
     )
     .add_plugins((
-        EnokiPlugin,
         CameraPlugin,
         BackgroundPlugin,
         PlayerInputPlugin,
