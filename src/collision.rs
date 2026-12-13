@@ -222,8 +222,9 @@ fn sync_static_index(
         (With<StaticCollider>, Without<DynamicCollider>),
     >,
 ) {
-    let has_removed = removed_static.read().count() > 0 || removed_collider.read().count() > 0;
-    if !has_removed && changed.is_empty() {
+    let static_removed = removed_static.read().count() > 0;
+    let collider_removed = removed_collider.read().count() > 0;
+    if !static_removed && !collider_removed && changed.is_empty() {
         return;
     }
 

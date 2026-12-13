@@ -64,7 +64,7 @@ pub fn spawn_tree<'a>(
         rng.bool(),
         (
             marker,
-            Flammable::new(10.0, 20.0, 1.0, 0.2),
+            Flammable::new(10.0, 15.0, 1.0, 0.2),
             CircleCollider::static_body(Vec2::ZERO, 0.0, 0.0, CollisionLayer::Tree),
         ),
     )

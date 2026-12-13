@@ -6,10 +6,11 @@ use crate::simulation::{Altitude, Position, Velocity};
 use crate::sprite::LoadedSprites;
 use crate::state::AppState;
 
-pub const MAX_FLAMES: usize = 12_000;
-pub const MAX_SMOKE: usize = 10_000;
+pub const MAX_FLAMES: usize = 1_800;
+pub const MAX_SMOKE: usize = 750;
 
-const FLAME_HIT_RADIUS: f32 = 0.12;
+const FLAME_HIT_RADIUS: f32 = 0.14;
+const SMOKE_SPAWN_CHANCE: f32 = 0.35;
 
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum FireSet {
@@ -133,6 +134,7 @@ struct FlameParticle {
     heat: f32,
     damage: f32,
     hit_mask: LayerMask,
+    base_scale: f32,
     age: f32,
     max_age: f32,
 }
@@ -189,15 +191,27 @@ fn emit_flames(
     let delta_time = time.delta_secs();
     let mut active_flames = existing_flames.iter().len();
 
-    let name = "flame1";
-    let flame = sprites.get(name);
+    let load = (active_flames as f32 / MAX_FLAMES as f32).clamp(0.0, 1.0);
+    let tree_throttle = if load > 0.60 {
+        (1.0 - (load - 0.60) / 0.40).max(0.20)
+    } else {
+        1.0
+    };
+
+    let flame = sprites.get("flame1");
 
     for (emitter_entity, position, entity_altitude, mut emitter) in &mut emitters {
         if !emitter.active || emitter.rate_per_sec <= 0.0 {
             continue;
         }
 
-        emitter.accum += delta_time * emitter.rate_per_sec;
+        let rate_scale = if emitter.velocity == Vec2::ZERO {
+            tree_throttle
+        } else {
+            1.0
+        };
+
+        emitter.accum += delta_time * emitter.rate_per_sec * rate_scale;
 
         while emitter.accum >= 1.0 {
             emitter.accum -= 1.0;
@@ -241,6 +255,7 @@ fn emit_flames(
                     heat: emitter.heat,
                     damage: emitter.damage,
                     hit_mask: emitter.hit_mask,
+                    base_scale: scale,
                     age: 0.0,
                     max_age,
                 },
@@ -250,7 +265,7 @@ fn emit_flames(
                 Sprite::from(flame.image.clone()),
                 flame.anchor,
                 Transform::from_translation(project_2_5d(ground_pos, altitude))
-                    .with_scale(Vec3::new(scale, scale, 1.0))
+                    .with_scale(Vec3::new(scale * 0.7, scale * 0.7, 1.0))
                     .with_rotation(rotation),
             ));
         }
@@ -271,7 +286,7 @@ fn step_flames(
             &Position,
             &Altitude,
             &mut Velocity,
-            &Transform,
+            &mut Transform,
             &mut Sprite,
         ),
         Without<SmokeParticle>,
@@ -280,15 +295,10 @@ fn step_flames(
 ) {
     let delta_time = time.delta_secs();
     let mut active_smoke = existing_smoke.iter().len();
+    let smoke_sprites = [sprites.get("smoke1"), sprites.get("smoke2")];
 
-    let name = if rng.0.f32() < 0.5 {
-        "smoke1"
-    } else {
-        "smoke2"
-    };
-    let smoke = sprites.get(name);
-
-    for (entity, mut p, position, altitude, mut velocity, transform, mut sprite) in &mut flames {
+    for (entity, mut p, position, altitude, mut velocity, mut transform, mut sprite) in &mut flames
+    {
         let damp = (1.0 - p.drag * delta_time).max(0.0);
         velocity.ground *= damp;
         velocity.altitude *= damp;
@@ -313,7 +323,7 @@ fn step_flames(
                     if flammable.heat >= flammable.ignition_heat {
                         flammable.ignited = true;
 
-                        let base_rate = rand_range(&mut rng.0, 10.0, 16.0);
+                        let base_rate = rand_range(&mut rng.0, 18.0, 26.0);
 
                         commands.entity(hit.entity).insert((
                             Burning { base_rate },
@@ -321,22 +331,24 @@ fn step_flames(
                                 offset: collider.offset + Vec2::new(0.0, -0.04),
                                 altitude_offset: collider.altitude_offset - collider.radius * 0.35,
                                 spawn_radius: Vec2::new(
-                                    collider.radius * 0.7,
-                                    collider.radius * 0.25,
+                                    collider.radius * 0.75,
+                                    collider.radius * 0.32,
                                 ),
-                                altitude_spawn_radius: collider.radius * 0.3,
+                                altitude_spawn_radius: collider.radius * 0.35,
                                 velocity: Vec2::ZERO,
                                 velocity_spread: Vec2::new(
-                                    rand_range(&mut rng.0, 1.3, 1.7),
-                                    rand_range(&mut rng.0, 0.30, 0.40),
+                                    rand_range(&mut rng.0, 1.5, 2.0),
+                                    rand_range(&mut rng.0, 0.48, 0.68),
                                 ),
-                                altitude_velocity: rand_range(&mut rng.0, 0.55, 0.70),
-                                altitude_spread: 0.10,
-                                drag: rand_range(&mut rng.0, 0.8, 1.1),
-                                lifetime_min: 0.55,
-                                lifetime_max: 0.95,
+                                altitude_velocity: rand_range(&mut rng.0, 0.85, 1.25),
+                                altitude_spread: 0.28,
+                                drag: rand_range(&mut rng.0, 1.1, 1.5),
+                                scale_min: 0.65,
+                                scale_max: 1.40,
+                                lifetime_min: 0.38,
+                                lifetime_max: 0.68,
                                 rate_per_sec: base_rate,
-                                heat: 1.0,
+                                heat: 1.5,
                                 damage: 0.15,
                                 active: true,
                                 ..default()
@@ -348,21 +360,22 @@ fn step_flames(
         });
 
         if hit_target || p.age >= p.max_age {
-            let scale = transform.scale.x * 0.9;
+            let scale = p.base_scale * 0.9;
             commands.entity(entity).despawn();
 
-            if active_smoke < MAX_SMOKE {
+            if active_smoke < MAX_SMOKE && rng.0.f32() < SMOKE_SPAWN_CHANCE {
                 active_smoke += 1;
+                let smoke = &smoke_sprites[rng.0.usize(0..smoke_sprites.len())];
                 let smoke_ground_vel = Vec2::new(
-                    rand_signed(&mut rng.0) * 0.25,
-                    rand_signed(&mut rng.0) * 0.1,
+                    rand_signed(&mut rng.0) * 0.30,
+                    rand_signed(&mut rng.0) * 0.14,
                 );
-                let smoke_alt_vel = rand_range(&mut rng.0, 0.8, 1.4);
+                let smoke_alt_vel = rand_range(&mut rng.0, 1.1, 1.7);
 
                 commands.spawn((
                     SmokeParticle {
                         age: 0.0,
-                        max_age: rand_range(&mut rng.0, 0.7, 1.2),
+                        max_age: rand_range(&mut rng.0, 0.55, 0.95),
                     },
                     Position::new(ground_pos),
                     Altitude::new(alt),
@@ -375,6 +388,9 @@ fn step_flames(
             }
         } else {
             let t = (p.age / p.max_age).clamp(0.0, 1.0);
+            let pop = (t * 5.0).min(1.0);
+            let s = p.base_scale * (0.7 + 0.45 * pop) * (1.0 - 0.45 * t * t);
+            transform.scale = Vec3::new(s, s, 1.0);
             sprite.color.set_alpha(1.0 - t * t);
         }
     }
@@ -428,7 +444,7 @@ fn step_smoke(
     let delta_time = time.delta_secs();
 
     for (entity, mut p, mut transform, mut sprite) in &mut smoke {
-        let s = transform.scale.x + 0.45 * delta_time;
+        let s = transform.scale.x + 0.35 * delta_time;
         transform.scale = Vec3::new(s, s, 1.0);
         p.age += delta_time;
 

@@ -84,10 +84,6 @@ impl Position {
         }
     }
 
-    pub fn from_xy(x: f32, y: f32) -> Self {
-        Self::new(Vec2::new(x, y))
-    }
-
     pub fn previous(&self) -> Vec2 {
         self.previous
     }

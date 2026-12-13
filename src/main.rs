@@ -1,25 +1,21 @@
 use bevy::asset::AssetMetaCheck;
 use bevy::prelude::*;
-use fastrand::Rng;
 
 use crate::{
     background::BackgroundPlugin,
     bounce::BouncePlugin,
-    camera::{CameraPlugin, CameraTargetMarker},
+    camera::CameraPlugin,
     collision::CollisionPlugin,
     end::EndPlugin,
-    entity::{
-        dragon::{DragonPlugin, spawn_dragon},
-        spawn_branch, spawn_rock,
-        tree::{TreePlugin, spawn_tree},
-    },
+    entity::{dragon::DragonPlugin, tree::TreePlugin},
     fire::FirePlugin,
     input::PlayerInputPlugin,
     interpolation::InterpolationPlugin,
-    player::{PlayerIntent, PlayerMarker, PlayerPlugin},
-    simulation::{Position, SimulationPlugin},
-    sprite::{LoadedSprites, SpriteDefinition, SpritePlugin},
-    state::{AppState, StatePlugin},
+    player::PlayerPlugin,
+    simulation::SimulationPlugin,
+    sprite::{SpriteDefinition, SpritePlugin},
+    state::StatePlugin,
+    worldgen::WorldGenPlugin,
 };
 
 mod background;
@@ -37,6 +33,7 @@ mod player;
 mod simulation;
 mod sprite;
 mod state;
+mod worldgen;
 
 fn main() {
     let mut app = App::new();
@@ -71,6 +68,7 @@ fn main() {
         DragonPlugin,
         TreePlugin,
         EndPlugin,
+        WorldGenPlugin,
         InterpolationPlugin::new(60.0),
         SpritePlugin::new(vec![
             SpriteDefinition::bottom_center("dragon"),
@@ -88,41 +86,11 @@ fn main() {
             SpriteDefinition::bottom_center("paper"),
             SpriteDefinition::bottom_center("the_end"),
         ]),
-    ))
-    .add_systems(OnEnter(AppState::InGame), setup_scene);
+    ));
+    // .add_systems(OnEnter(AppState::InGame), setup_scene);
 
     #[cfg(feature = "dev")]
     app.add_plugins(debug::DebugPlugin);
 
     app.run();
-}
-
-fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
-    spawn_dragon(&mut commands, &sprites).insert((
-        PlayerMarker,
-        PlayerIntent::default(),
-        CameraTargetMarker,
-    ));
-
-    let mut rng = Rng::with_seed(8754323267);
-    let min = -7.0;
-    let max = 7.0;
-
-    for _ in 0..200 {
-        let x = min + rng.f32() * (max - min);
-        let y = min + rng.f32() * (max - min);
-        spawn_rock(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
-    }
-
-    for _ in 0..100 {
-        let x = min + rng.f32() * (max - min);
-        let y = min + rng.f32() * (max - min);
-        spawn_branch(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
-    }
-
-    for _ in 0..7 {
-        let x = min + rng.f32() * (max - min);
-        let y = min + rng.f32() * (max - min);
-        spawn_tree(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x / 4.0, y / 4.0));
-    }
 }

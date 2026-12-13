@@ -52,7 +52,7 @@ pub fn spawn_dragon<'a>(
                 lifetime_min: 0.6,
                 lifetime_max: 2.0,
                 drag: 0.6,
-                rate_per_sec: 15.0,
+                rate_per_sec: 25.0,
                 active: false,
                 ..default()
             },

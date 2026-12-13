@@ -26,6 +26,9 @@ impl Plugin for DebugPlugin {
     }
 }
 
+#[derive(Component)]
+struct DebugHudText;
+
 fn spawn_debug_hud(mut commands: Commands) {
     commands
         .spawn((
@@ -41,6 +44,7 @@ fn spawn_debug_hud(mut commands: Commands) {
         .with_children(|parent| {
             parent.spawn((
                 Text::new("Debug"),
+                DebugHudText,
                 TextFont::from_font_size(15.0),
                 TextColor(Color::srgb(0.9, 0.95, 0.9)),
             ));
@@ -49,7 +53,7 @@ fn spawn_debug_hud(mut commands: Commands) {
 
 fn update_debug_hud(
     diagnostics: Res<DiagnosticsStore>,
-    mut hud_text: Query<&mut Text>,
+    mut hud_text: Query<&mut Text, With<DebugHudText>>,
     player: Query<(&Position, &Altitude, &Velocity, &PlayerIntent), With<PlayerMarker>>,
 ) {
     let Ok(mut text) = hud_text.single_mut() else {
@@ -62,7 +66,7 @@ fn update_debug_hud(
         .unwrap_or(0.0);
 
     let Ok((pos, alt, vel, intent)) = player.single() else {
-        **text = format!("FPS: {fps:.0}\n[F3] No player spawned");
+        **text = format!("FPS: {fps:.0}");
         return;
     };
 
