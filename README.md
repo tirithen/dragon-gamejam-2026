@@ -9,7 +9,7 @@ Be a tiny pencil-drawn dragon. Burn down every last tree on the page.
 [![Code: GPL-3.0-or-later](https://img.shields.io/badge/Code-GPLv3-333333?style=flat-square)](LICENSE)
 [![Art: CC BY-SA 4.0](https://img.shields.io/badge/Art-CC_BY--SA_4.0-333333?style=flat-square&logo=creativecommons&logoColor=white)](https://creativecommons.org/licenses/by-sa/4.0/)
 
-[![Play Dragonfire on itch.io](gameplay.gif)](https://tirithen.itch.io/dragonfire)
+[![Play Dragonfire on itch.io](gameplay.webp)](https://tirithen.itch.io/dragonfire)
 *Click the animation above to play directly in your browser — built in 48 hours for [Dragon's Christmas Jam 2026](https://itch.io/jam/dragons-christmas-jam-2026).*
 
 Hop across a sheet of paper, breathe sketchy flames into the treetops, and watch a single spark turn a quiet woodland into a chain reaction. Smoke drifts up off the page, leafy canopies burn down to bare black twigs, and once every last tree is toast, you get a storybook ending.
