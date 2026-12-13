@@ -68,5 +68,5 @@ pub fn spawn_human<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
 ) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "human", false, HumanMarker)
+    spawn_sprited_entity(commands, sprites, "human1", false, HumanMarker)
 }

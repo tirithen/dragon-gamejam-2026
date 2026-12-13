@@ -184,11 +184,7 @@ fn emit_flames(
     let delta_time = time.delta_secs();
     let mut active_flames = existing_flames.iter().len();
 
-    let name = if rng.0.f32() < 0.5 {
-        "flame1"
-    } else {
-        "flame2"
-    };
+    let name = "flame1";
     let flame = sprites.get(name);
 
     for (emitter_entity, position, entity_altitude, mut emitter) in &mut emitters {
