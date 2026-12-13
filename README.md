@@ -1,103 +1,74 @@
-# Bevy GitHub CI Template
+# Dragonfire
 
-This repo show how to set up CI on a GitHub project for Bevy.
+Be a tiny pencil-drawn dragon. Burn down every last tree on the page.
 
-It creates two workflows:
+[![Play in Browser on itch.io](https://img.shields.io/badge/Play_in_Browser-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white)](https://tirithen.itch.io/dragonfire)
 
-* [CI](#CI)
-* [Release](#Release)
+[![Built with Bevy 0.20](https://img.shields.io/badge/Bevy-0.20-232326?style=flat-square&logo=bevy&logoColor=white)](https://bevyengine.org/)
+[![Rust Edition 2024](https://img.shields.io/badge/Rust-Edition_2024-232326?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Code: GPL-3.0-or-later](https://img.shields.io/badge/Code-GPLv3-333333?style=flat-square)](LICENSE)
+[![Art: CC BY-SA 4.0](https://img.shields.io/badge/Art-CC_BY--SA_4.0-333333?style=flat-square&logo=creativecommons&logoColor=white)](https://creativecommons.org/licenses/by-sa/4.0/)
 
-## CI
+[![Play Dragonfire on itch.io](gameplay.gif)](https://tirithen.itch.io/dragonfire)
+*Click the animation above to play directly in your browser — built in 48 hours for [Dragon's Christmas Jam 2026](https://itch.io/jam/dragons-christmas-jam-2026).*
 
-Definition: [.github/workflows/ci.yaml](./.github/workflows/ci.yaml)
+Hop across a sheet of paper, breathe sketchy flames into the treetops, and watch a single spark turn a quiet woodland into a chain reaction. Smoke drifts up off the page, leafy canopies burn down to bare black twigs, and once every last tree is toast, you get a storybook ending.
 
-This workflow runs on every commit to `main` branch, and on every PR targeting the `main` branch.
+## Real Paper, Real Pencil
 
-It will use rust stable on linux, with cache between different executions, those commands:
+Every visual in Dragonfire is 100% handmade on physical paper. Adela drew each dragon, tree, rock, flame, smoke cloud, and charred trunk with graphite pencil and ink pen, then scanned every sheet. Nothing was digitally repainted or retouched—the drawings were simply masked out from the paper and dropped straight into the game, layered over a real scanned sheet of paper tiling endlessly beneath your feet.
 
-* `cargo test`
-* `cargo clippy -- -D warnings`
-* `cargo fmt --all -- --check`
+## Controls
 
-If you are using anything OS specific or rust nightly, you should update the file [ci.yaml](./.github/workflows/ci.yaml) to use those.
+Move with `WASD`, the Arrow keys, or a gamepad left stick. Hold `Space` (or the bottom face button on a controller) to breathe fire. Press `F11` for fullscreen, and `Esc` to return to a window.
 
-## Release
+## How It Works
 
-Definition: [.github/workflows/release.yaml](./.github/workflows/release.yaml)
+Dragonfire is a small 48-hour build in Rust and Bevy 0.20 with three direct dependencies (`bevy`, `fastrand`, and `rstar`).
 
-This workflow runs on every tag.
+### Coordinate spaces and physical proportions
+Every sprite passes through three coordinate spaces: raw 1200 DPI scan pixels, world-space meters (`SPRITE_PIXELS_PER_METER`), and the orthographic camera viewport. Because all drawings share the same scan density and anchor at bottom-center ground contact, anything drawn twice as tall on paper shows up twice as tall in the forest.
 
-It will build:
-* For Linux and Windows, a .zip archive containing the executable and the `assets`.
-* For macOS, a dmg image with a .app containing the `assets`.
-* For wasm, a .zip archive with the wasm binary, the js bindings, an html file loading it, and the `assets`.
+### Fixed-step 2.5D movement and procedural hops
+Movement and fire logic run in a locked 60 Hz fixed loop over a lightweight 2.5D representation (`Position` on the ground plane plus `Altitude` above it), projected with continuous depth sorting and interpolated between ticks for smooth motion at any screen refresh rate. The dragon uses a bounce system that launches the static cutout along parabolic arcs scaled by sprite height and ground speed. All of that is to get the paper cutout estetic that we are after, as how children would play with paper cutouts.
 
-If you don't want to target some of those platforms, you can remove the corresponding job from the file [release.yaml](./.github/workflows/release.yaml).
+### Spreading wildfire
+Flame particles carry heat and query spherical tree-crown colliders stored in an `rstar` R-Tree. Heating a tree faster than it cools pushes it past a randomized ignition threshold, turning that tree into a new flame emitter that can ignite neighboring canopies until its fuel burns out and swaps the sprite to a charred skeleton.
 
-If you don't want to attach the builds to the GitHub release, set `env.add_binaries_to_github_release` to `false`.
+### Jam tradeoffs
+Early on, running single-threaded in WASM made a custom SoA / `simd128` path tempting. Stress-testing ~6,000 live entities on an integrated-GPU laptop alongside a discrete desktop GPU showed the CPU mostly idle while the iGPU hit memory and compute limits, so I dropped the low-level CPU optimization and stuck with straightforward Bevy ECS to finish on time. Similarly, the web build targets WebGL2 over WebGPU for wider browser reach, and raw textures were left uncompressed/unatlased to spend the jam hours on getting more artwork in rather than asset-pipeline tuning.
 
-If you are using Git LFS, set `env.use_git_lfs` to `true` so your assets are properly checked out.
+## Running Locally
 
-> [!Warning]
-> GitHub's LFS storage has a quota. Please take a look at GitHub's documentation [here](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-storage-and-bandwidth-usage) to understand the quota and costs before enabling this option.
-
-### Git Tag from GitHub UI
-
-You can follow [Managing releases in a repository](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
-
-### Git Tag from the CLI
-
-Execute the following commands: 
+Requires a recent stable Rust toolchain (Edition 2024).
 
 ```sh
-git tag -a "my-game-1.0" -m "First official release"
-git push --tags
+cargo run
 ```
 
-### Result
+To inspect the simulation live (FPS, velocity vectors, altitude tethers, collider rings, and tree canopies shifting from green to red as they heat up), run with the `dev` feature:
 
-A new release will be available in GitHub, with the archives per platform available as downloadable assets.
+```sh
+cargo run --features dev
+```
 
-The `git` commands above produced this release: [my-game-1.0](
-https://github.com/bevyengine/bevy_github_ci_template/releases/tag/my-game-1.0).
+Or build an optimized release binary with `cargo run --release`.
 
-## Using the workflows in your own project
+## Credits
 
-If you would like to use the GitHub workflows included here for your own project, there are a few things you might have to adapt:
-
-1. The release workflow relies on the `index.html` file under `/wasm` for web builds
-2. Make sure that the env variable `binary` ([release.yaml](.github/workflows/release.yaml#L10)) matches the name of your binary
-3. Adapt the used toolchain if you are using nightly
-4. In your GitHub repo's settings, under `Actions -> General` make sure "Read and Write permissions" is selected under "Workflow permissions" near the bottom. This fixes the error `Error: Resource not accessible by integration`.
-
-
-### Publish on itch.io
-
-The release flow can be configured to push the releases to itch.io:
-
-1. Create an API key in https://itch.io/user/settings/api-keys
-2. Go to the repository's Settings tab in GitHub, click on Secrets->Actions in the sidebar,and add a repository secret named `BUTLER_CREDENTIALS` set to the API key.
-3. Uncomment `env.itch_target` in `release.yaml` and set it to the itch.io username and the name of the game on itch.io, separated by a slash (`/`)
-
-Once that is done, any tag pushed to GitHub will trigger an itch.io release and use the tag as the [user version](https://itch.io/docs/butler/pushing.html#specifying-your-own-version-number).
+* **Fredrik** — architecture, Bevy development, and code (a mix of hand-written Rust and AI-assisted code, all reviewed and edited by hand)
+* **Adela** — all illustrations and paper-cutout artwork (100% hand-drawn on paper and scanned at 1200 DPI)
 
 ## License
 
-Licensed under either of
+Code and artwork use separate open licenses so you can learn from, remix, and share the project as long as you give credit and share your changes back under the same terms:
 
-* Apache License, Version 2.0
-   ([LICENSE-APACHE-2.0](LICENSE-Apache-2.0) or <http://www.apache.org/licenses/LICENSE-2.0>)
-* MIT License
-   ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>)
-* CC0-1.0 License
-   ([LICENSE-CC0-1.0](LICENSE-CC0-1.0) or <https://creativecommons.org/publicdomain/zero/1.0/legalcode>)
+* **Source code:** GNU General Public License v3.0 or later ([LICENSE](LICENSE) / https://www.gnu.org/licenses/gpl-3.0.en.html), Copyright © 2026 Fredrik.
+* **Artwork and illustrations (`assets/`):** Creative Commons Attribution-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-sa/4.0/), Copyright © 2026 Adela.
 
-at your option.
+Contributions are welcome. Unless you state otherwise, code contributions fall under GPL-3.0-or-later and artwork contributions fall under CC BY-SA 4.0.
 
-The Ducky sprite is CC-0 licensed by [Caz Creates Games](https://caz-creates-games.itch.io/ducky-2).
+### No AI Training on the Artwork
 
-## Contribution
+Pursuant to Article 4(3) of EU Directive 2019/790 and applicable copyright law, all rights are expressly reserved against Text and Data Mining (TDM) and AI/machine learning training for the artwork in `assets/`. Do not scrape, collect, or use Adela's illustrations to train, fine-tune, or evaluate AI models.
 
-Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
-triple licensed as above, without any additional terms or conditions.
