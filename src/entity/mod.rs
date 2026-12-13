@@ -12,10 +12,6 @@ pub struct RockMarker;
 #[derive(Component)]
 pub struct BranchMarker;
 
-#[derive(Component)]
-#[require(Velocity, Bounce)]
-pub struct HumanMarker;
-
 fn spawn_sprited_entity<'a>(
     commands: &'a mut Commands,
     sprites: &Res<LoadedSprites>,
@@ -62,11 +58,4 @@ pub fn spawn_branch<'a>(
         "branch2"
     };
     spawn_sprited_entity(commands, sprites, name, rng.bool(), BranchMarker)
-}
-
-pub fn spawn_human<'a>(
-    commands: &'a mut Commands,
-    sprites: &Res<LoadedSprites>,
-) -> EntityCommands<'a> {
-    spawn_sprited_entity(commands, sprites, "human1", false, HumanMarker)
 }

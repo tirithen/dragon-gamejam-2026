@@ -9,16 +9,15 @@ use crate::{
     collision::CollisionPlugin,
     end::EndPlugin,
     entity::{
-        HumanMarker,
         dragon::{DragonPlugin, spawn_dragon},
-        spawn_branch, spawn_human, spawn_rock,
+        spawn_branch, spawn_rock,
         tree::{TreePlugin, spawn_tree},
     },
     fire::FirePlugin,
     input::PlayerInputPlugin,
     interpolation::InterpolationPlugin,
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
-    simulation::{Position, SimulationPlugin, Velocity},
+    simulation::{Position, SimulationPlugin},
     sprite::{LoadedSprites, SpriteDefinition, SpritePlugin},
     state::GameState,
 };
@@ -82,7 +81,6 @@ fn main() {
             SpriteDefinition::bottom_center("rock2"),
             SpriteDefinition::bottom_center("branch1"),
             SpriteDefinition::bottom_center("branch2"),
-            SpriteDefinition::bottom_center("human1"),
             SpriteDefinition::bottom_center("flame1"),
             SpriteDefinition::bottom_center("smoke1"),
             SpriteDefinition::bottom_center("smoke2"),
@@ -90,11 +88,7 @@ fn main() {
             SpriteDefinition::bottom_center("the_end"),
         ]),
     ))
-    .add_systems(Startup, setup_scene)
-    .add_systems(
-        FixedUpdate,
-        human_velocity.run_if(in_state(GameState::Playing)),
-    );
+    .add_systems(Startup, setup_scene);
 
     #[cfg(feature = "dev")]
     app.add_plugins(debug::DebugPlugin);
@@ -109,7 +103,7 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
         CameraTargetMarker,
     ));
 
-    let mut rng = Rng::with_seed(12345);
+    let mut rng = Rng::with_seed(8754323267);
     let min = -7.0;
     let max = 7.0;
 
@@ -125,23 +119,9 @@ fn setup_scene(mut commands: Commands, sprites: Res<LoadedSprites>) {
         spawn_branch(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
     }
 
-    for _ in 0..100 {
+    for _ in 0..7 {
         let x = min + rng.f32() * (max - min);
         let y = min + rng.f32() * (max - min);
-        spawn_tree(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x, y));
-    }
-
-    for _ in 0..10 {
-        let x = min + rng.f32() * (max - min);
-        let y = min + rng.f32() * (max - min);
-        spawn_human(&mut commands, &sprites).insert(Position::from_xy(x, y));
-    }
-}
-
-fn human_velocity(mut query: Query<&mut Velocity, With<HumanMarker>>) {
-    for mut velocity in &mut query {
-        if velocity.ground.x != 0.7 {
-            velocity.ground.x = 0.7;
-        }
+        spawn_tree(&mut commands, &sprites, &mut rng).insert(Position::from_xy(x / 4.0, y / 4.0));
     }
 }
