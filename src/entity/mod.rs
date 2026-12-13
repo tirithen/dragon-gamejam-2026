@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 use fastrand::Rng;
 
-use crate::{bounce::Bounce, simulation::Velocity, sprite::LoadedSprites};
+use crate::sprite::LoadedSprites;
 
 pub mod dragon;
 pub mod tree;

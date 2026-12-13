@@ -19,7 +19,6 @@ use crate::{
     player::{PlayerIntent, PlayerMarker, PlayerPlugin},
     simulation::{Position, SimulationPlugin},
     sprite::{LoadedSprites, SpriteDefinition, SpritePlugin},
-    state::GameState,
 };
 
 mod background;
